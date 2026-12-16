@@ -2,21 +2,33 @@
   const $ = id => document.getElementById(id);
   const key = 'rmIncomingTags_v1';
   const masterKey = 'rmSkuSupplierCatalog_v1';
+  const CLOUD_URL = 'https://fmnwdrhnkoucojaxczbk.supabase.co/functions/v1/rm-wms-gateway';
+  const CLOUD_KEY = 'sb_publishable_frTE82lJWNG5YUPaKKx25Q_nr7qlKyY';
   const esc = value => escapeHtml(value);
   const locations = Object.entries(FLOORPLAN.slots).map(([id, slot]) => ({ id, code: slot.code, zone: slot.code.split('-')[0] }));
-  let tags = [], selectedTag = null, selectedLocation = null, created = [], busy = false;
+  let tags = [], selectedTag = null, selectedLocation = null, created = [], busy = false, cloudReady = false;
+  const slotVersions = new Map();
   let camera = null, cameraRunning = false, cameraGeneration = 0;
   function msg(id, value, error = false) { $(id).textContent = value; $(id).dataset.error = String(error); }
+  async function cloud(action, data = {}) {
+    const response = await fetch(CLOUD_URL, { method: 'POST', headers: { apikey: CLOUD_KEY, authorization: `Bearer ${CLOUD_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ action, ...data }) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `Supabase ตอบกลับ ${response.status}`);
+    return result.data;
+  }
   let masterItems = [];
   try {
     const saved = JSON.parse(localStorage.getItem(masterKey) || '[]');
     if (Array.isArray(saved)) masterItems = saved;
-  } catch (_) { msg('rmInMasterStatus', 'อ่านทะเบียน SKU/ผู้ขายในเครื่องนี้ไม่ได้ · นำเข้าไฟล์ Excel อีกครั้ง', true); }
+  } catch (_) { msg('rmInMasterStatus', 'อ่านข้อมูลสำรองในเครื่องนี้ไม่ได้', true); }
   function saveTags(next) {
-    localStorage.setItem(key, JSON.stringify(next));
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch (_) {}
     tags = next;
     renderHistory();
     refreshReceiverHistory();
+  }
+  function fromCloudTag(row) {
+    return { id: row.id, batch: row.batch_id, index: row.pallet_index, count: row.pallet_count, receipt: row.receiving_no, receiver: row.receiver, supplier: row.supplier_name || '', received: row.received_date, receivedTime: String(row.received_time || '').slice(0, 5), code: row.product_code, name: row.product_name, lot: row.lot_no, qty: Number(row.pallet_qty), total: Number(row.total_qty), unit: row.unit, mfg: row.mfg_date, expiry: row.expiry_date, shelf: row.shelf_life, status: row.status, slotId: row.slot_id, location: row.location, storer: row.storer, storedAt: row.stored_at, createdAt: row.created_at };
   }
   try {
     const parsed = JSON.parse(localStorage.getItem(key) || '[]');
@@ -85,44 +97,7 @@
     if (item) { $('rmInProduct').value = item.code; $('rmInUnit').value = item.unit; setSupplierOptions(item); }
     return item || null;
   }
-  function parseMasterWorkbook(file) {
-    if (typeof XLSX === 'undefined') throw new Error('ตัวอ่าน Excel ไม่พร้อมใช้งาน');
-    const workbook = XLSX.read(file, { type: 'array', cellText: true, cellDates: false });
-    const sheetName = workbook.SheetNames[0];
-    if (!sheetName) throw new Error('ไม่พบชีตในไฟล์');
-    const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: false, defval: '' });
-    const headers = (rows[0] || []).map(value => String(value).trim().toLocaleLowerCase());
-    const codeCol = headers.indexOf('รหัส'), nameCol = headers.indexOf('ชื่อ'), unitCol = headers.indexOf('หน่วยนับ');
-    if ([codeCol, nameCol, unitCol].some(index => index < 0)) throw new Error('หัวตารางต้องมี รหัส, ชื่อ และ หน่วยนับ');
-    const supplierCols = headers.map((header, index) => /^supplier\s*[1-7]$/.test(header) ? index : -1).filter(index => index >= 0);
-    if (!supplierCols.length) throw new Error('ไม่พบคอลัมน์ Supplier 1–7');
-    const byCode = new Map();
-    for (const row of rows.slice(1)) {
-      const code = String(row[codeCol] || '').trim(), name = String(row[nameCol] || '').trim(), unit = String(row[unitCol] || '').trim();
-      if (!code && !name && !unit) continue;
-      if (!code || !name || !unit) throw new Error(`แถวข้อมูลไม่ครบ: ${code || name || unit}`);
-      const key = code.toUpperCase();
-      if (byCode.has(key)) throw new Error(`รหัสซ้ำในไฟล์: ${code}`);
-      const suppliers = [...new Set(supplierCols.map(index => String(row[index] || '').trim()).filter(Boolean))];
-      byCode.set(key, { code, name, unit, suppliers });
-    }
-    if (!byCode.size) throw new Error('ไม่พบรายการสินค้าในชีตแรก');
-    return [...byCode.values()];
-  }
-  $('rmInMasterFile').addEventListener('change', async event => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    try {
-      const items = parseMasterWorkbook(await file.arrayBuffer());
-      localStorage.setItem(masterKey, JSON.stringify(items));
-      masterItems = items; rebuildCatalog();
-      if ($('rmInProduct').value) identifyProduct();
-      msg('rmInMasterStatus', `โหลดทะเบียน ${items.length.toLocaleString('th-TH')} รหัส จาก ${file.name} แล้ว · บันทึกเฉพาะเบราว์เซอร์เครื่องนี้`);
-    } catch (error) {
-      msg('rmInMasterStatus', `นำเข้าทะเบียนไม่สำเร็จ: ${error.message}`, true);
-    } finally { event.target.value = ''; }
-  });
-  if (masterItems.length) msg('rmInMasterStatus', `ทะเบียน SKU/ผู้ขายในเครื่องนี้ ${masterItems.length.toLocaleString('th-TH')} รหัส พร้อมใช้`);
+  if (masterItems.length) msg('rmInMasterStatus', `มีข้อมูลสำรอง SKU ${masterItems.length.toLocaleString('th-TH')} รหัส · กำลังเชื่อมฐานข้อมูล`);
   $('rmInProduct').addEventListener('change', identifyProduct);
   $('rmInProduct').addEventListener('input', () => { $('rmInName').value = ''; setSupplierOptions(null); });
   $('rmInDate').value = new Date().toLocaleDateString('en-CA');
@@ -156,12 +131,13 @@
   function renderHistory() {
     const pending = tags.filter(tag => tag.status === 'pending').length;
     $('tabBadgeIncoming').textContent = pending;
-    $('rmInHistorySummary').textContent = `${tags.length} ป้ายในเครื่องนี้ · รอจัดเก็บ ${pending} ป้าย`;
+    $('rmInHistorySummary').textContent = `${tags.length} ป้ายในฐานข้อมูล · รอจัดเก็บ ${pending} ป้าย`;
     $('rmInHistoryList').innerHTML = tags.length ? [...tags].reverse().slice(0, 100).map(tag => `<article class="rm-incoming-record"><strong>${esc(tag.receipt)} · ${tag.index}/${tag.count}</strong><span>${tag.status === 'stored' ? 'จัดเก็บแล้ว' : 'รอจัดเก็บ'}</span><br>${esc(tag.code)} · ${esc(tag.name)} · ${esc(tag.qty)} ${esc(tag.unit)} · Lot ${esc(tag.lot)}<br>ผู้ขาย ${esc(tag.supplier || '—')}<br>${tag.status === 'stored' ? `ตำแหน่ง ${esc(tag.location || '')} · ผู้จัดเก็บ ${esc(tag.storer || '')}` : 'ยังไม่มีตำแหน่ง'}<div>${tag.status === 'pending' ? `<button type="button" data-select-tag="${esc(tag.id)}">เลือกจัดเก็บ</button>` : ''}<button type="button" data-print-tag="${esc(tag.id)}">พิมพ์ป้าย</button></div></article>`).join('') : 'ยังไม่มีป้ายรับเข้า';
   }
   renderHistory();
-  $('rmIncomingForm').addEventListener('submit', event => {
+  $('rmIncomingForm').addEventListener('submit', async event => {
     event.preventDefault(); if (busy) return;
+    if (!cloudReady) { msg('rmInReceiveStatus', 'ยังเชื่อม Supabase ไม่ได้ · ตรวจการเชื่อมต่อแล้วลองใหม่', true); return; }
     const product = identifyProduct(), count = Number($('rmInCount').value);
     const amounts = [...document.querySelectorAll('#rmInAllocation [data-pallet-qty]')].map(el => el.value);
     if (!product) { msg('rmInReceiveStatus', 'ไม่พบรหัสวัตถุดิบแบบตรงตัวในข้อมูล RM', true); return; }
@@ -175,12 +151,13 @@
     const batchTags = amounts.map((amount, index) => ({ id: crypto.randomUUID(), batch, index: index + 1, count, receipt, receiver, supplier: $('rmInSupplier').value.trim(), received: $('rmInDate').value, receivedTime: $('rmInTime').value, code: product.code, name: product.name, lot, qty: Number(amount), total: Number($('rmInQty').value), unit, mfg: $('rmInMfg').value, expiry: $('rmInExpiry').value, shelf: $('rmInShelf').value.trim(), status: 'pending', createdAt: now }));
     busy = true;
     try {
+      await cloud('save_batch', { tags: batchTags });
       saveTags([...tags, ...batchTags]); created = batchTags;
       $('rmInCreated').hidden = false;
-      msg('rmInReceiveStatus', `บันทึกรับเข้า ${receipt} แล้ว · สร้างป้าย ${count} ใบ · ยังไม่เพิ่มยอดในผังคลัง`);
+      msg('rmInReceiveStatus', `บันทึกรับเข้า ${receipt} ลง Supabase แล้ว · สร้างป้าย ${count} ใบ · ยังไม่เพิ่มยอดในผังคลัง`);
       $('rmInProduct').value = ''; $('rmInName').value = ''; $('rmInQty').value = ''; $('rmInLot').value = ''; $('rmInCount').value = '1';
       $('rmInAllocation').replaceChildren();
-    } catch (error) { msg('rmInReceiveStatus', 'บันทึกทะเบียนป้ายไม่สำเร็จ · ตรวจพื้นที่เก็บข้อมูลเบราว์เซอร์: ' + error.message, true); }
+    } catch (error) { if (typeof setCloudSyncBadge === 'function') setCloudSyncBadge('error'); msg('rmInReceiveStatus', 'บันทึกทะเบียนป้ายลง Supabase ไม่สำเร็จ: ' + error.message, true); }
     finally { busy = false; }
   });
   function updatePutaway() {
@@ -215,26 +192,29 @@
   $('rmInZone').addEventListener('change', () => { selectedLocation = null; $('rmInLocation').value = ''; populateSlots(); updatePutaway(); });
   $('rmInSlot').addEventListener('change', () => { const loc = locations.find(row => row.id === $('rmInSlot').value); if (loc) selectLocation(RMQR.locationPayload(loc.zone, loc.code)); else { selectedLocation = null; updatePutaway(); } });
   $('rmInStorer').addEventListener('input', updatePutaway);
-  $('rmInConfirm').addEventListener('click', () => {
+  $('rmInConfirm').addEventListener('click', async () => {
     if (busy || !selectedTag || selectedTag.status !== 'pending' || !selectedLocation || !$('rmInStorer').value.trim()) return;
     const tag = tags.find(row => row.id === selectedTag.id), loc = selectedLocation;
     if (!tag || tag.status !== 'pending' || !FLOORPLAN.slots[loc.id]) { msg('rmInPutawayStatus', 'ป้ายหรือตำแหน่งไม่พร้อม กรุณาตรวจอีกครั้ง', true); return; }
+    if (!cloudReady) { msg('rmInPutawayStatus', 'ยังเชื่อม Supabase ไม่ได้ · ตรวจการเชื่อมต่อแล้วลองใหม่', true); return; }
     busy = true; updatePutaway();
     const oldRows = Array.isArray(SLOT_INVENTORY[loc.id]) ? SLOT_INVENTORY[loc.id] : [];
     const item = { code: tag.code, name: tag.name, supplier: tag.supplier || '', lot: tag.lot, qty_received: tag.qty, unit: tag.unit, received_date: tag.received, mfg_date: tag.mfg, shelf_life: tag.shelf, expiry_date: tag.expiry, inboundTagId: tag.id };
     try {
       if (Object.values(SLOT_INVENTORY).some(rows => Array.isArray(rows) && rows.some(row => row?.inboundTagId === tag.id))) throw new Error('พบรายการจากป้ายนี้ในผังแล้ว กรุณาตรวจสอบก่อนทำซ้ำ');
+      const stored = await cloud('store_tag', { id: tag.id, slotId: loc.id, location: loc.code, storer: $('rmInStorer').value.trim() });
+      const savedTag = fromCloudTag(stored.tag);
+      slotVersions.set(loc.id, stored.slot_updated_at);
       SLOT_INVENTORY[loc.id] = [...oldRows, item];
-      localStorage.setItem(INVENTORY_KEY, JSON.stringify(SLOT_INVENTORY));
-      const next = tags.map(row => row.id === tag.id ? { ...row, status: 'stored', location: loc.code, slotId: loc.id, storer: $('rmInStorer').value.trim(), storedAt: new Date().toISOString() } : row);
-      try { saveTags(next); } catch (error) { SLOT_INVENTORY[loc.id] = oldRows; localStorage.setItem(INVENTORY_KEY, JSON.stringify(SLOT_INVENTORY)); throw error; }
+      try { localStorage.setItem(INVENTORY_KEY, JSON.stringify(SLOT_INVENTORY)); } catch (_) {}
+      saveTags(tags.map(row => row.id === tag.id ? savedTag : row));
       if (typeof renderAreaItemsTable === 'function') renderAreaItemsTable();
       if (typeof refreshZoomSlotStates === 'function') refreshZoomSlotStates();
       if (typeof renderReceivingDailyReport === 'function') renderReceivingDailyReport();
       if (typeof renderStockDiffReport === 'function') renderStockDiffReport();
-      msg('rmInPutawayStatus', `จัดเก็บ ${tag.code} ${tag.qty} ${tag.unit} ที่ ${loc.code} แล้ว · บันทึกในเบราว์เซอร์เครื่องนี้`);
+      msg('rmInPutawayStatus', `จัดเก็บ ${tag.code} ${tag.qty} ${tag.unit} ที่ ${loc.code} แล้ว · บันทึกลง Supabase`);
       selectedTag = null; selectedLocation = null; $('rmInTag').value = ''; $('rmInLocation').value = ''; $('rmInZone').value = ''; populateSlots();
-    } catch (error) { msg('rmInPutawayStatus', 'บันทึกจัดเก็บไม่สำเร็จ: ' + error.message, true); }
+    } catch (error) { if (typeof setCloudSyncBadge === 'function') setCloudSyncBadge('error'); msg('rmInPutawayStatus', 'บันทึกจัดเก็บไม่สำเร็จ: ' + error.message, true); }
     finally { busy = false; updatePutaway(); }
   });
   function printTags(rows) {
@@ -300,4 +280,62 @@
   $('rmInCameraStop').addEventListener('click', stopCamera);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); });
   $('tabs').addEventListener('click', event => { if (event.target.closest('.tab-btn')?.dataset.tab !== 'incoming') stopCamera(); });
+  async function initRMWmsCloud() {
+    try {
+      let data = await cloud('list_data');
+      const remoteSlotIds = new Set(data.floorplanSlots.map(row => row.slot_id));
+      const localSlots = Object.entries(SLOT_INVENTORY).filter(([, items]) => Array.isArray(items) && items.length);
+      for (const [slotId, items] of localSlots) {
+        if (!remoteSlotIds.has(slotId)) await cloud('save_slot', { slotId, items, expectedUpdatedAt: null });
+      }
+      if (localSlots.some(([slotId]) => !remoteSlotIds.has(slotId))) data = await cloud('list_data');
+      const remoteIds = new Set(data.tags.map(row => row.id));
+      const legacyTags = tags.filter(row => !remoteIds.has(row.id));
+      for (let offset = 0; offset < legacyTags.length; offset += 100) {
+        const batch = legacyTags.slice(offset, offset + 100);
+        await cloud('save_batch', { tags: batch });
+        for (const row of batch.filter(tag => tag.status === 'stored' && tag.slotId && tag.location && tag.storer)) {
+          try { await cloud('store_tag', { id: row.id, slotId: row.slotId, location: row.location, storer: row.storer }); } catch (_) {}
+        }
+      }
+      if (legacyTags.length) data = await cloud('list_data');
+      masterItems = data.catalog.map(row => ({ code: row.product_code, name: row.product_name, unit: row.unit, suppliers: row.suppliers || [] }));
+      try { localStorage.setItem(masterKey, JSON.stringify(masterItems)); } catch (_) {}
+      tags = data.tags.map(fromCloudTag).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+      try { localStorage.setItem(key, JSON.stringify(tags)); } catch (_) {}
+      for (const row of data.floorplanSlots) {
+        slotVersions.set(row.slot_id, row.updated_at);
+        if (FLOORPLAN.slots[row.slot_id] && Array.isArray(row.items)) SLOT_INVENTORY[row.slot_id] = row.items;
+      }
+      try { localStorage.setItem(INVENTORY_KEY, JSON.stringify(SLOT_INVENTORY)); } catch (_) {}
+      cloudReady = true;
+      if (typeof setCloudSyncBadge === 'function') setCloudSyncBadge('online');
+      rebuildCatalog(); renderHistory(); refreshReceiverHistory();
+      msg('rmInMasterStatus', `เชื่อม Supabase แล้ว · ทะเบียน ${masterItems.length.toLocaleString('th-TH')} SKU · ประวัติรับเข้า ${tags.length.toLocaleString('th-TH')} ป้าย`);
+      msg('rmInReceiveStatus', 'ข้อมูลทะเบียน SKU และประวัติรับเข้าซิงค์กับ Supabase แล้ว');
+      if (typeof renderAreaItemsTable === 'function') renderAreaItemsTable();
+      if (typeof refreshZoomSlotStates === 'function') refreshZoomSlotStates();
+      if (typeof renderReceivingDailyReport === 'function') renderReceivingDailyReport();
+      if (typeof renderStockDiffReport === 'function') renderStockDiffReport();
+    } catch (error) {
+      cloudReady = false;
+      if (typeof setCloudSyncBadge === 'function') setCloudSyncBadge('offline');
+      msg('rmInMasterStatus', `เชื่อม Supabase ไม่สำเร็จ: ${error.message}`, true);
+      msg('rmInReceiveStatus', 'ยังไม่บันทึกรับเข้า · ต้องเชื่อมฐานข้อมูลก่อน', true);
+    }
+  }
+  const slotWriteTimers = new Map();
+  window.RMWmsCloud = {
+    syncSlot(slotId, items) {
+      clearTimeout(slotWriteTimers.get(slotId));
+      slotWriteTimers.set(slotId, setTimeout(async () => {
+        try {
+          const result = await cloud('save_slot', { slotId, items, expectedUpdatedAt: slotVersions.get(slotId) || null });
+          slotVersions.set(slotId, result.updated_at);
+        }
+        catch (error) { msg('rmInMasterStatus', `ซิงค์ตำแหน่ง ${slotId} ไม่สำเร็จ: ${error.message}`, true); if (typeof setCloudSyncBadge === 'function') setCloudSyncBadge('error'); }
+      }, 200));
+    }
+  };
+  initRMWmsCloud();
 })();

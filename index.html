@@ -890,7 +890,7 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
       </div>
     </div>
     <div class="meta">
-      <span class="badge sync-offline" id="cloudSyncBadge" title="ไม่มีการเชื่อมต่อฐานข้อมูล ข้อมูลเปลี่ยนแปลงในเบราว์เซอร์เครื่องนี้เท่านั้น">ข้อมูลในเครื่อง · ไม่ซิงค์ข้ามเครื่อง</span>
+      <span class="badge sync-connecting" id="cloudSyncBadge" title="กำลังเชื่อมข้อมูล RM กับ Supabase">กำลังเชื่อม Supabase</span>
       <span id="reportDate">ณ วันที่: 25 ส.ค. 69</span>
       <button class="theme-toggle" id="themeToggle" type="button">โหมดมืด</button>
     </div>
@@ -1566,11 +1566,10 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
     <div class="panel rm-incoming-panel">
       <h2>รับเข้าและจัดเก็บด้วย QR</h2>
       <p class="panel-sub">ขั้นตอนจาก PK WMS ที่ปรับสำหรับคลัง RM: รับสินค้า → พิมพ์ป้ายพาเลต → สแกนป้ายและตำแหน่ง → ยืนยันจัดเก็บ การสแกนอย่างเดียวยังไม่เพิ่มยอดในผังคลัง</p>
-      <p class="rm-incoming-notice">ข้อมูลรับเข้าและจัดเก็บอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ซิงค์ข้ามเครื่อง ใช้เครื่องเดิมจนจัดเก็บเสร็จ และสำรองผังคลังเป็นระยะ</p>
+      <p class="rm-incoming-notice">ทะเบียน SKU ผู้ขาย ประวัติรับเข้า และการจัดเก็บซิงค์ผ่าน Supabase เพื่อใช้ร่วมกันทุกอุปกรณ์ โดยระบบนี้ไม่ต้องล็อกอิน</p>
       <div class="rm-incoming-master">
-        <label for="rmInMasterFile">ทะเบียน SKU และผู้ขาย (Excel)</label>
-        <input id="rmInMasterFile" type="file" accept=".xlsx,.xls">
-        <p id="rmInMasterStatus" role="status">ยังไม่ได้โหลดทะเบียน SKU/ผู้ขาย · เลือกไฟล์ Excel เพื่อใช้รายการในขั้นตอนรับเข้าและจัดเก็บ (บันทึกเฉพาะเบราว์เซอร์เครื่องนี้)</p>
+        <strong>ทะเบียน SKU และผู้ขาย (Supabase)</strong>
+        <p id="rmInMasterStatus" role="status">กำลังเชื่อมทะเบียน SKU และประวัติรับเข้า...</p>
       </div>
       <div class="rm-incoming-steps">
         <button type="button" data-incoming-view="receive" class="active" aria-pressed="true">1 · รับสินค้า</button>
@@ -1626,7 +1625,7 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
         <p id="rmInPutawayStatus" class="qr-feedback" role="status"></p>
       </section>
       <section id="rmIncomingHistory" class="rm-incoming-view" hidden>
-        <h3>ทะเบียนป้ายล่าสุดในเครื่องนี้</h3><p id="rmInHistorySummary" class="panel-sub"></p>
+        <h3>ทะเบียนป้ายรับเข้าล่าสุด</h3><p id="rmInHistorySummary" class="panel-sub"></p>
         <div id="rmInHistoryList" class="rm-incoming-history"></div>
       </section>
     </div>
@@ -5783,35 +5782,19 @@ refreshZoomSlotStates();
 
 
 
-// ---------- Cross-device real-time sync (Supabase) ----------
-// This whole block is a progressive enhancement layered on top of everything above, which
-// keeps working exactly as before (per-browser localStorage only) if this fails or is offline.
+// ---------- Legacy Supabase snapshot helpers ----------
+// RM SKU, incoming tags, and floor-plan slot snapshots use the rm-wms-gateway below. The
+// stock/call-in/withdrawal snapshot helpers remain dormant on the public dashboard.
 // Nothing above this block calls anything defined here at top-level/synchronously, so there is
 // no risk of repeating the earlier TDZ bug (see the AGE_GREEN_MAX_MONTHS note near the top of
 // the script) — every hook into this block from the code above is wrapped in
 // `typeof xyz === 'function'` and only actually runs later, well after this block has finished
 // executing and declared everything.
 //
-// Four tables in the user's Supabase project (schema + RLS the user was given separately):
-//   floorplan_items  — one row per recorded item at a floor-plan position (slot_id, code, ...).
-//                       Kept in sync per-slot: on any local change to a slot, we delete that
-//                       slot's existing rows and re-insert its current item list wholesale. This
-//                       matches how the local model already works (SLOT_INVENTORY[slotId] is
-//                       always treated as one atomic array), and avoids needing to track stable
-//                       per-item IDs between the browser and the database.
-//   stock_snapshot   — a single row (id=1) holding the current Stock RM / pending-PO / BOM
-//                       dataset as JSON, replaced wholesale whenever it changes (an Excel
-//                       re-upload, or a floor-plan withdrawal that also deducts real stock).
-//   withdrawal_log   — append-only: one row per withdrawal ever recorded, from any device. Unlike
-//                       the two tables above, this only ever grows via inserts (never replaced
-//                       wholesale) and is what used to be a per-browser-only localStorage array
-//                       that could silently fill up the browser's storage quota over time.
-//   callin_snapshot  — a single row (id=1) holding the last-uploaded RM call-in/receiving-schedule
-//                       list as JSON (same "whole snapshot, replaced wholesale" pattern as
-//                       stock_snapshot), so every device sees the same call-in list instead of
-//                       whichever one it happened to upload itself.
-const SUPABASE_URL = 'https://xoawisyyhysutcmoaimv.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_hyq1BNT22TJjSNuVHPB1zQ_-2w992mS';
+// The functions here support an older snapshot design. Public RM write operations below use
+// the Edge Function so the service-role key never enters the browser bundle.
+const SUPABASE_URL = 'https://fmnwdrhnkoucojaxczbk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_frTE82lJWNG5YUPaKKx25Q_nr7qlKyY';
 let sb = null;
 // True once a REAL (non-empty) stock_snapshot row has actually been pulled from the cloud — i.e.
 // some device, at some point, uploaded a Stock RM Excel file through this dashboard and it made it
@@ -5834,12 +5817,12 @@ function setCloudSyncBadge(state) {
   el.classList.remove('sync-connecting', 'sync-online', 'sync-offline', 'sync-error');
   if (state === 'online') {
     el.classList.add('sync-online');
-    el.textContent = '🟢 ซิงค์ข้ามเครื่อง: ออนไลน์';
-    el.title = 'ตำแหน่งจัดเก็บและข้อมูล Stock RM จะอัปเดตอัตโนมัติทุกเครื่องที่เปิดหน้านี้อยู่';
+    el.textContent = '🟢 Supabase: เชื่อมต่อแล้ว';
+    el.title = 'ทะเบียน SKU ประวัติรับเข้า และผังตำแหน่งจัดเก็บซิงค์ผ่านฐานข้อมูล';
   } else if (state === 'offline') {
     el.classList.add('sync-offline');
-    el.textContent = '⚪ ซิงค์ข้ามเครื่อง: ออฟไลน์';
-    el.title = 'เชื่อมต่อระบบซิงค์ไม่ได้ (อาจไม่มีอินเทอร์เน็ต หรือยังตั้งค่าไม่เสร็จ) — หน้านี้ยังใช้งานได้ตามปกติ เพียงแต่การเปลี่ยนแปลงจะไม่ซิงค์ไปเครื่องอื่นจนกว่าจะเชื่อมต่อได้';
+    el.textContent = '⚪ Supabase: ออฟไลน์';
+    el.title = 'ไม่สามารถเชื่อมฐานข้อมูลได้ ข้อมูลรับเข้าและผังคลังอาจไม่บันทึก';
   } else if (state === 'error') {
     el.classList.add('sync-error');
     el.textContent = '🟠 ซิงค์ข้ามเครื่อง: มีปัญหา';
@@ -5907,35 +5890,9 @@ async function pullFloorplanFromCloud() {
   }
 }
 
-// Replaces this slot's rows wholesale with its current local contents (an empty/absent slot
-// simply ends up with zero rows). Fire-and-forget from every local mutation site — callers don't
-// await this, so a slow/failed sync never blocks the UI; the realtime subscription below will
-// reconcile this tab (and every other open tab) once the write lands.
+// Persist a single slot snapshot through the RM gateway. The browser never receives a database key.
 async function syncSlotToCloud(slotId) {
-  if (!sb) return;
-  try {
-    const del = await sb.from('floorplan_items').delete().eq('slot_id', slotId);
-    if (del.error) throw del.error;
-    const items = SLOT_INVENTORY[slotId];
-    if (items && items.length) {
-      const rows = items.map(it => ({
-        slot_id: slotId,
-        code: it.code,
-        name: it.name || null,
-        lot: it.lot || null,
-        qty_received: (it.qty_received === '' || it.qty_received == null || isNaN(it.qty_received)) ? null : it.qty_received,
-        unit: it.unit || null,
-        received_date: it.received_date || null,
-        mfg_date: it.mfg_date || null,
-        shelf_life: it.shelf_life || null,
-      }));
-      const ins = await sb.from('floorplan_items').insert(rows);
-      if (ins.error) throw ins.error;
-    }
-  } catch (e) {
-    console.error('syncSlotToCloud failed for slot', slotId, e);
-    setCloudSyncBadge('error');
-  }
+  if (window.RMWmsCloud && FLOORPLAN.slots[slotId]) window.RMWmsCloud.syncSlot(slotId, SLOT_INVENTORY[slotId] || []);
 }
 
 // Fetches the single current-snapshot row and, only if it actually holds real data (not just
