@@ -903,22 +903,13 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
       <span class="dashboard-nav-name">RM WMS <small>RAW MATERIALS</small></span>
     </div>
     <div class="nav-heading">เมนูหลัก</div>
-    <button class="tab-btn active" data-tab="stock" type="button">🧪 สต๊อกวัตถุดิบ <span class="tab-badge" id="tabBadgeStock">591</span></button>
-    <button class="tab-btn" data-tab="floorplan" type="button">🗺️ ผังพื้นที่คลัง <span class="tab-badge">263</span></button>
-    <button class="tab-btn" data-tab="qr-labels" type="button">▦ พิมพ์ป้าย QR</button>
-    <button class="tab-btn" data-tab="incoming" type="button">📦 รับเข้าและจัดเก็บ (QR) <span class="tab-badge" id="tabBadgeIncoming">0</span></button>
-    <button class="tab-btn" data-tab="expired" type="button">⚠️ วัตถุดิบที่หมดอายุแล้ว <span class="tab-badge critical" id="tabBadgeExpired">0</span></button>
-    <button class="tab-btn" data-tab="withdraw" type="button">📤 เบิกจ่ายวัตถุดิบประจำวัน <span class="tab-badge" id="tabBadgeWithdraw">0</span></button>
-    <button class="tab-btn" data-tab="receive" type="button">📥 รับวัตถุดิบเข้าคลัง <span class="tab-badge" id="tabBadgeReceive">0</span></button>
-    <button class="tab-btn" data-tab="callin" type="button">📋 เรียกเข้าวัตถุดิบ (RM) <span class="tab-badge" id="tabBadgeCallIn">–</span></button>
-    <button class="tab-btn" data-tab="stockdiff" type="button">📊 รายงาน Stock Diff. <span class="tab-badge" id="tabBadgeStockDiff">–</span></button>
-    <button class="tab-btn" data-tab="bomsearch" type="button">🔍 ค้นหาวัตถุดิบ (BOM) <span class="tab-badge">526</span></button>
+    <button class="tab-btn active" data-tab="incoming" type="button">📦 รับเข้าและจัดเก็บ (QR) <span class="tab-badge" id="tabBadgeIncoming">0</span></button>
   </nav>
   <main class="dashboard-content" id="mainDashboard" tabindex="-1">
   <div id="updateStatus" class="update-status no-print" hidden></div>
 
   <!-- ============ TAB: STOCK ============ -->
-  <div class="tab-pane" id="pane-stock">
+  <div class="tab-pane" id="pane-stock" hidden>
 
     <div class="filter-bar" id="stockWhFilterBar">
       <label for="itemWhFilter">ค้นหาคลัง</label>
@@ -1571,7 +1562,7 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
   </div>
 
   <!-- ============ TAB: QR RECEIVING & PUTAWAY ============ -->
-  <div class="tab-pane" id="pane-incoming" hidden>
+  <div class="tab-pane" id="pane-incoming">
     <div class="panel rm-incoming-panel">
       <h2>📦 รับเข้าและจัดเก็บด้วย QR</h2>
       <p class="panel-sub">ขั้นตอนจาก PK WMS ที่ปรับสำหรับคลัง RM: รับสินค้า → พิมพ์ป้ายพาเลต → สแกนป้ายและตำแหน่ง → ยืนยันจัดเก็บ การสแกนอย่างเดียวยังไม่เพิ่มยอดในผังคลัง</p>
