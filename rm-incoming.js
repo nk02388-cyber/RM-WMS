@@ -6,15 +6,28 @@
   const CLOUD_KEY = 'sb_publishable_frTE82lJWNG5YUPaKKx25Q_nr7qlKyY';
   const esc = value => escapeHtml(value);
   const locations = Object.entries(FLOORPLAN.slots).map(([id, slot]) => ({ id, code: slot.code, zone: slot.code.split('-')[0] }));
-  let tags = [], selectedTag = null, selectedLocation = null, created = [], busy = false, cloudReady = false;
+  let tags = [], selectedTag = null, selectedLocation = null, created = [], busy = false, cloudReady = false, cloudConnecting = false, cloudRetryTimer = null;
   const slotVersions = new Map();
   let camera = null, cameraRunning = false, cameraGeneration = 0;
   function msg(id, value, error = false) { $(id).textContent = value; $(id).dataset.error = String(error); }
   async function cloud(action, data = {}) {
-    const response = await fetch(CLOUD_URL, { method: 'POST', headers: { apikey: CLOUD_KEY, authorization: `Bearer ${CLOUD_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ action, ...data }) });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || `Supabase ตอบกลับ ${response.status}`);
-    return result.data;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30_000);
+    try {
+      const response = await fetch(CLOUD_URL, { method: 'POST', headers: { apikey: CLOUD_KEY, authorization: `Bearer ${CLOUD_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ action, ...data }), signal: controller.signal });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || `Supabase ตอบกลับ ${response.status}`);
+      return result.data;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  function requireCloudConnection(statusId) {
+    if (cloudReady) return true;
+    const message = 'กำลังลองเชื่อมต่อ Supabase · รอสักครู่แล้วกดบันทึกอีกครั้ง';
+    msg(statusId, message, true);
+    if (!cloudConnecting) void initRMWmsCloud();
+    return false;
   }
   let masterItems = [];
   try {
@@ -137,7 +150,7 @@
   renderHistory();
   $('rmIncomingForm').addEventListener('submit', async event => {
     event.preventDefault(); if (busy) return;
-    if (!cloudReady) { msg('rmInReceiveStatus', 'ยังเชื่อม Supabase ไม่ได้ · ตรวจการเชื่อมต่อแล้วลองใหม่', true); return; }
+    if (!requireCloudConnection('rmInReceiveStatus')) return;
     const product = identifyProduct(), count = Number($('rmInCount').value);
     const amounts = [...document.querySelectorAll('#rmInAllocation [data-pallet-qty]')].map(el => el.value);
     if (!product) { msg('rmInReceiveStatus', 'ไม่พบรหัสวัตถุดิบแบบตรงตัวในข้อมูล RM', true); return; }
@@ -196,7 +209,7 @@
     if (busy || !selectedTag || selectedTag.status !== 'pending' || !selectedLocation || !$('rmInStorer').value.trim()) return;
     const tag = tags.find(row => row.id === selectedTag.id), loc = selectedLocation;
     if (!tag || tag.status !== 'pending' || !FLOORPLAN.slots[loc.id]) { msg('rmInPutawayStatus', 'ป้ายหรือตำแหน่งไม่พร้อม กรุณาตรวจอีกครั้ง', true); return; }
-    if (!cloudReady) { msg('rmInPutawayStatus', 'ยังเชื่อม Supabase ไม่ได้ · ตรวจการเชื่อมต่อแล้วลองใหม่', true); return; }
+    if (!requireCloudConnection('rmInPutawayStatus')) return;
     busy = true; updatePutaway();
     const oldRows = Array.isArray(SLOT_INVENTORY[loc.id]) ? SLOT_INVENTORY[loc.id] : [];
     const item = { code: tag.code, name: tag.name, supplier: tag.supplier || '', lot: tag.lot, qty_received: tag.qty, unit: tag.unit, received_date: tag.received, mfg_date: tag.mfg, shelf_life: tag.shelf, expiry_date: tag.expiry, inboundTagId: tag.id };
@@ -281,6 +294,10 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); });
   $('tabs').addEventListener('click', event => { if (event.target.closest('.tab-btn')?.dataset.tab !== 'incoming') stopCamera(); });
   async function initRMWmsCloud() {
+    if (cloudReady || cloudConnecting) return;
+    cloudConnecting = true;
+    if (cloudRetryTimer) { clearTimeout(cloudRetryTimer); cloudRetryTimer = null; }
+    if (typeof setCloudSyncBadge === 'function') setCloudSyncBadge('connecting');
     try {
       let data = await cloud('list_data');
       const migrationIssues = new Map();
@@ -338,7 +355,13 @@
       cloudReady = false;
       if (typeof setCloudSyncBadge === 'function') setCloudSyncBadge('offline');
       msg('rmInMasterStatus', `เชื่อม Supabase ไม่สำเร็จ: ${error.message}`, true);
-      msg('rmInReceiveStatus', 'ยังไม่บันทึกรับเข้า · ต้องเชื่อมฐานข้อมูลก่อน', true);
+      msg('rmInReceiveStatus', 'ยังเชื่อมต่อ Supabase ไม่ได้ · ระบบจะลองใหม่เมื่อมีอินเทอร์เน็ต', true);
+      cloudRetryTimer = setTimeout(() => {
+        cloudRetryTimer = null;
+        if (!document.hidden) void initRMWmsCloud();
+      }, 30_000);
+    } finally {
+      cloudConnecting = false;
     }
   }
   const slotWriteTimers = new Map();
@@ -354,5 +377,9 @@
       }, 200));
     }
   };
+  window.addEventListener('online', () => { if (!cloudReady) void initRMWmsCloud(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !cloudReady) void initRMWmsCloud();
+  });
   initRMWmsCloud();
 })();
