@@ -420,3 +420,13 @@ tbody tr:hover td { background: var(--series-1-wash); }
   .dashboard-content :where(button, [role="button"]),
   .tabs .tab-btn, header.top .theme-toggle { min-height: 44px; }
 }
+
+/* BCL brand mark supplied for RM WMS. */
+header.top .header-logo { content: url("assets/bcl-logo.png"); }
+.dashboard-nav-mark {
+  overflow: hidden;
+  border: 0;
+  background: #17652a url("assets/bcl-logo.png") center / cover no-repeat;
+  color: transparent;
+  font-size: 0;
+}
