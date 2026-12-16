@@ -28,7 +28,7 @@
     refreshReceiverHistory();
   }
   function fromCloudTag(row) {
-    return { id: row.id, batch: row.batch_id, index: row.pallet_index, count: row.pallet_count, receipt: row.receiving_no, receiver: row.receiver, supplier: row.supplier_name || '', received: row.received_date, receivedTime: String(row.received_time || '').slice(0, 5), code: row.product_code, name: row.product_name, lot: row.lot_no, qty: Number(row.pallet_qty), total: Number(row.total_qty), unit: row.unit, mfg: row.mfg_date, expiry: row.expiry_date, shelf: row.shelf_life, status: row.status, slotId: row.slot_id, location: row.location, storer: row.storer, storedAt: row.stored_at, createdAt: row.created_at };
+    return { id: row.id, batch: row.batch_id, index: row.pallet_index, count: row.pallet_count, receipt: row.receiving_no, receiver: row.receiver, supplier: row.supplier_name || '', received: row.received_date, receivedTime: String(row.received_time || '').slice(0, 5), code: row.product_code, name: row.product_name, lot: row.lot_no, qty: Number(row.pallet_qty), total: row.total_qty == null ? '' : Number(row.total_qty), unit: row.unit, mfg: row.mfg_date, expiry: row.expiry_date, shelf: row.shelf_life, status: row.status, slotId: row.slot_id, location: row.location, storer: row.storer, storedAt: row.stored_at, createdAt: row.created_at };
   }
   try {
     const parsed = JSON.parse(localStorage.getItem(key) || '[]');
@@ -131,7 +131,7 @@
   function renderHistory() {
     const pending = tags.filter(tag => tag.status === 'pending').length;
     $('tabBadgeIncoming').textContent = pending;
-    $('rmInHistorySummary').textContent = `${tags.length} ป้ายในฐานข้อมูล · รอจัดเก็บ ${pending} ป้าย`;
+    $('rmInHistorySummary').textContent = `${tags.length} ป้ายรับเข้า · รอจัดเก็บ ${pending} ป้าย`;
     $('rmInHistoryList').innerHTML = tags.length ? [...tags].reverse().slice(0, 100).map(tag => `<article class="rm-incoming-record"><strong>${esc(tag.receipt)} · ${tag.index}/${tag.count}</strong><span>${tag.status === 'stored' ? 'จัดเก็บแล้ว' : 'รอจัดเก็บ'}</span><br>${esc(tag.code)} · ${esc(tag.name)} · ${esc(tag.qty)} ${esc(tag.unit)} · Lot ${esc(tag.lot)}<br>ผู้ขาย ${esc(tag.supplier || '—')}<br>${tag.status === 'stored' ? `ตำแหน่ง ${esc(tag.location || '')} · ผู้จัดเก็บ ${esc(tag.storer || '')}` : 'ยังไม่มีตำแหน่ง'}<div>${tag.status === 'pending' ? `<button type="button" data-select-tag="${esc(tag.id)}">เลือกจัดเก็บ</button>` : ''}<button type="button" data-print-tag="${esc(tag.id)}">พิมพ์ป้าย</button></div></article>`).join('') : 'ยังไม่มีป้ายรับเข้า';
   }
   renderHistory();
@@ -283,25 +283,36 @@
   async function initRMWmsCloud() {
     try {
       let data = await cloud('list_data');
+      const migrationIssues = new Map();
       const remoteSlotIds = new Set(data.floorplanSlots.map(row => row.slot_id));
       const localSlots = Object.entries(SLOT_INVENTORY).filter(([, items]) => Array.isArray(items) && items.length);
       for (const [slotId, items] of localSlots) {
-        if (!remoteSlotIds.has(slotId)) await cloud('save_slot', { slotId, items, expectedUpdatedAt: null });
+        if (!remoteSlotIds.has(slotId)) {
+          try { await cloud('save_slot', { slotId, items, expectedUpdatedAt: null }); }
+          catch (error) { migrationIssues.set(`slot:${slotId}`, `ผังตำแหน่ง ${slotId}: ${error.message}`); }
+        }
       }
       if (localSlots.some(([slotId]) => !remoteSlotIds.has(slotId))) data = await cloud('list_data');
       const remoteIds = new Set(data.tags.map(row => row.id));
       const legacyTags = tags.filter(row => !remoteIds.has(row.id));
       for (let offset = 0; offset < legacyTags.length; offset += 100) {
         const batch = legacyTags.slice(offset, offset + 100);
-        await cloud('save_batch', { tags: batch });
+        try { await cloud('save_batch', { tags: batch, legacy: true }); }
+        catch (error) {
+          for (const row of batch) migrationIssues.set(`tag:${row.id}`, `ป้าย ${row.receipt || row.id}: ${error.message}`);
+          continue;
+        }
         for (const row of batch.filter(tag => tag.status === 'stored' && tag.slotId && tag.location && tag.storer)) {
-          try { await cloud('store_tag', { id: row.id, slotId: row.slotId, location: row.location, storer: row.storer }); } catch (_) {}
+          try { await cloud('store_tag', { id: row.id, slotId: row.slotId, location: row.location, storer: row.storer }); }
+          catch (error) { migrationIssues.set(`tag:${row.id}`, `สถานะจัดเก็บป้าย ${row.receipt || row.id}: ${error.message}`); }
         }
       }
       if (legacyTags.length) data = await cloud('list_data');
       masterItems = data.catalog.map(row => ({ code: row.product_code, name: row.product_name, unit: row.unit, suppliers: row.suppliers || [] }));
       try { localStorage.setItem(masterKey, JSON.stringify(masterItems)); } catch (_) {}
-      tags = data.tags.map(fromCloudTag).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+      const visibleTags = new Map(data.tags.map(row => [row.id, fromCloudTag(row)]));
+      for (const row of tags) if (!data.tags.some(saved => saved.id === row.id) || migrationIssues.has(`tag:${row.id}`)) visibleTags.set(row.id, row);
+      tags = [...visibleTags.values()].sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
       try { localStorage.setItem(key, JSON.stringify(tags)); } catch (_) {}
       for (const row of data.floorplanSlots) {
         slotVersions.set(row.slot_id, row.updated_at);
@@ -311,8 +322,14 @@
       cloudReady = true;
       if (typeof setCloudSyncBadge === 'function') setCloudSyncBadge('online');
       rebuildCatalog(); renderHistory(); refreshReceiverHistory();
-      msg('rmInMasterStatus', `เชื่อม Supabase แล้ว · ทะเบียน ${masterItems.length.toLocaleString('th-TH')} SKU · ประวัติรับเข้า ${tags.length.toLocaleString('th-TH')} ป้าย`);
-      msg('rmInReceiveStatus', 'ข้อมูลทะเบียน SKU และประวัติรับเข้าซิงค์กับ Supabase แล้ว');
+      if (migrationIssues.size) {
+        const details = [...migrationIssues.values()].slice(0, 3).join(' · ');
+        msg('rmInMasterStatus', `เชื่อม Supabase แล้ว · ย้ายข้อมูลเดิมไม่ครบ ${migrationIssues.size} รายการ: ${details}`, true);
+        msg('rmInReceiveStatus', 'เชื่อมฐานข้อมูลแล้ว · รายการรับเข้าใหม่บันทึกลง Supabase ส่วนข้อมูลเดิมที่แสดงข้อผิดพลาดยังเก็บไว้ในเครื่องนี้', true);
+      } else {
+        msg('rmInMasterStatus', `เชื่อม Supabase แล้ว · ทะเบียน ${masterItems.length.toLocaleString('th-TH')} SKU · ประวัติรับเข้า ${tags.length.toLocaleString('th-TH')} ป้าย`);
+        msg('rmInReceiveStatus', 'ข้อมูลทะเบียน SKU และประวัติรับเข้าซิงค์กับ Supabase แล้ว');
+      }
       if (typeof renderAreaItemsTable === 'function') renderAreaItemsTable();
       if (typeof refreshZoomSlotStates === 'function') refreshZoomSlotStates();
       if (typeof renderReceivingDailyReport === 'function') renderReceivingDailyReport();

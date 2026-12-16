@@ -17,7 +17,8 @@ function json(data: unknown, status = 200, cors: Record<string, string> = {}) {
 
 function clean(value: unknown, max: number, required = false) {
   const text = String(value ?? '').trim();
-  if ((required && !text) || text.length > max) throw new Error('ข้อมูลรับเข้าไม่ครบหรือยาวเกินกำหนด');
+  if (required && !text) throw new Error('ข้อมูลรับเข้าเดิมขาดช่องที่จำเป็น');
+  if (text.length > max) throw new Error(`ข้อมูลรับเข้ายาวเกิน ${max} ตัวอักษร`);
   return text;
 }
 
@@ -66,19 +67,11 @@ Deno.serve(async request => {
 
     if (body?.action === 'save_slot') {
       const slotId = clean(body.slotId, 40, true);
-      if (!Array.isArray(body.items) || body.items.length > 200) return json({ error: 'ข้อมูลในตำแหน่งไม่ถูกต้อง' }, 400, cors);
-      const items = body.items.map((item: Record<string, unknown>) => {
-        const code = clean(item.code, 100, true);
-        const quantity = item.qty_received == null || item.qty_received === '' ? null : Number(item.qty_received);
-        if (quantity != null && (!Number.isFinite(quantity) || quantity < 0 || quantity > 999999999999.999)) throw new Error('จำนวนคงเหลือไม่ถูกต้อง');
-        return {
-          code, name: clean(item.name, 500), lot: clean(item.lot, 120),
-          qty_received: quantity, unit: clean(item.unit, 80), supplier: clean(item.supplier, 200),
-          received_date: clean(item.received_date, 10), mfg_date: clean(item.mfg_date, 10),
-          expiry_date: clean(item.expiry_date, 10), shelf_life: clean(item.shelf_life, 80),
-          ...(item.inboundTagId && UUID.test(String(item.inboundTagId)) ? { inboundTagId: String(item.inboundTagId) } : {}),
-        };
-      });
+      if (!Array.isArray(body.items) || body.items.length > 1000) return json({ error: 'ข้อมูลในตำแหน่งต้องเป็นรายการและมีไม่เกิน 1,000 แถว' }, 400, cors);
+      // Keep the existing snapshot intact during the first cloud migration. Historical items
+      // predate some current form rules and can contain fields that are blank or longer than
+      // the limits for new receiving records.
+      const items = body.items;
       const saved = await db('rpc/rm_save_slot', { method: 'POST', body: JSON.stringify({ p_slot_id: slotId, p_items: items, p_expected_updated_at: body.expectedUpdatedAt || null }) });
       if (saved?.conflict) return json({ error: 'ตำแหน่งนี้ถูกแก้ไขจากอีกอุปกรณ์แล้ว · โหลดหน้าใหม่ก่อนบันทึกอีกครั้ง' }, 409, cors);
       return json({ data: { slot_id: slotId, updated_at: saved?.updated_at } }, 200, cors);
@@ -86,21 +79,22 @@ Deno.serve(async request => {
 
     if (body?.action === 'save_batch') {
       if (!Array.isArray(body.tags) || body.tags.length < 1 || body.tags.length > 100) return json({ error: 'จำนวนป้ายต่อครั้งต้องอยู่ระหว่าง 1–100 ใบ' }, 400, cors);
+      const legacy = body.legacy === true;
       const rows = body.tags.map((t: Record<string, unknown>) => {
         const id = clean(t.id, 36, true), batch = clean(t.batch, 36, true);
         if (!UUID.test(id) || !UUID.test(batch)) throw new Error('รหัสชุดรับเข้าไม่ถูกต้อง');
-        const received = clean(t.received, 10, true), receivedTime = clean(t.receivedTime, 8, true);
-        const mfg = clean(t.mfg, 10, true), expiry = clean(t.expiry, 10, true);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(received) || !/^\d{2}:\d{2}(:\d{2})?$/.test(receivedTime) || !/^\d{4}-\d{2}-\d{2}$/.test(mfg) || !/^\d{4}-\d{2}-\d{2}$/.test(expiry) || expiry < mfg) throw new Error('วันที่หรือเวลารับเข้าไม่ถูกต้อง');
-        const qty = Number(t.qty), total = Number(t.total), index = Number(t.index), count = Number(t.count);
-        if (!Number.isFinite(qty) || qty <= 0 || qty > 999999999999.999 || !Number.isFinite(total) || total <= 0 || Math.round(qty * 1000) !== qty * 1000 || !Number.isInteger(index) || !Number.isInteger(count) || index < 1 || count < index || count > 100) throw new Error('จำนวนหรือเลขพาเลตไม่ถูกต้อง');
+        const received = clean(t.received, 10, true), receivedTime = clean(t.receivedTime, 8, !legacy);
+        const mfg = clean(t.mfg, 10, !legacy), expiry = clean(t.expiry, 10, !legacy);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(received) || (receivedTime && !/^\d{2}:\d{2}(:\d{2})?$/.test(receivedTime)) || (mfg && !/^\d{4}-\d{2}-\d{2}$/.test(mfg)) || (expiry && !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) || (mfg && expiry && expiry < mfg)) throw new Error('วันที่หรือเวลารับเข้าไม่ถูกต้อง');
+        const qty = Number(t.qty), total = t.total == null || t.total === '' ? null : Number(t.total), index = Number(t.index), count = Number(t.count);
+        if (!Number.isFinite(qty) || qty <= 0 || qty > 999999999999.999 || (total != null && (!Number.isFinite(total) || total <= 0)) || Math.round(qty * 1000) !== qty * 1000 || !Number.isInteger(index) || !Number.isInteger(count) || index < 1 || count < index || count > 100 || (!legacy && total == null)) throw new Error('จำนวนหรือเลขพาเลตไม่ถูกต้อง');
         return {
           id, batch_id: batch, pallet_index: index, pallet_count: count,
-          receiving_no: clean(t.receipt, 80, true), receiver: clean(t.receiver, 100, true), supplier_name: clean(t.supplier, 200),
-          received_date: received, received_time: receivedTime.length === 5 ? `${receivedTime}:00` : receivedTime,
-          product_code: clean(t.code, 100, true).toUpperCase(), product_name: clean(t.name, 500, true), lot_no: clean(t.lot, 120, true),
-          pallet_qty: qty, total_qty: total, unit: clean(t.unit, 80, true), mfg_date: mfg, expiry_date: expiry,
-          shelf_life: clean(t.shelf, 80, true), status: 'pending',
+          receiving_no: clean(t.receipt, 80, !legacy), receiver: clean(t.receiver, 100, !legacy), supplier_name: clean(t.supplier, 200),
+          received_date: received, received_time: receivedTime ? (receivedTime.length === 5 ? `${receivedTime}:00` : receivedTime) : null,
+          product_code: clean(t.code, 100, true).toUpperCase(), product_name: clean(t.name, 500, true), lot_no: clean(t.lot, 120, !legacy),
+          pallet_qty: qty, total_qty: total, unit: clean(t.unit, 80, true), mfg_date: mfg || null, expiry_date: expiry || null,
+          shelf_life: clean(t.shelf, 80, !legacy) || null, status: 'pending',
           created_at: typeof t.createdAt === 'string' && !Number.isNaN(Date.parse(t.createdAt)) ? t.createdAt : new Date().toISOString(),
         };
       });

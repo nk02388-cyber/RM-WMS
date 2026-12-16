@@ -1,0 +1,14 @@
+alter table public.rm_incoming_tags alter column received_time drop not null;
+alter table public.rm_incoming_tags alter column receiving_no drop not null;
+alter table public.rm_incoming_tags alter column receiver drop not null;
+alter table public.rm_incoming_tags alter column lot_no drop not null;
+alter table public.rm_incoming_tags alter column total_qty drop not null;
+alter table public.rm_incoming_tags alter column mfg_date drop not null;
+alter table public.rm_incoming_tags alter column expiry_date drop not null;
+alter table public.rm_incoming_tags alter column shelf_life drop not null;
+alter table public.rm_incoming_tags drop constraint if exists rm_incoming_tags_receiving_no_check;
+alter table public.rm_incoming_tags add constraint rm_incoming_tags_receiving_no_length_chk check (length(receiving_no) <= 80);
+alter table public.rm_incoming_tags drop constraint if exists rm_incoming_tags_receiver_check;
+alter table public.rm_incoming_tags add constraint rm_incoming_tags_receiver_length_chk check (length(receiver) <= 100);
+alter table public.rm_incoming_tags drop constraint if exists rm_incoming_tags_lot_no_check;
+alter table public.rm_incoming_tags add constraint rm_incoming_tags_lot_no_length_chk check (length(lot_no) <= 120);
