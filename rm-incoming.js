@@ -245,7 +245,7 @@
       html, body { width: 277mm; margin: 0; padding: 0; }
       body { font: 9pt Arial, sans-serif; color: #111; }
       .sheet {
-        width: 277mm; height: 180mm; margin: 0;
+        width: 277mm; height: 190mm; margin: 0;
         display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4mm;
         break-inside: avoid; page-break-inside: avoid;
@@ -263,7 +263,7 @@
       .qr { text-align: center; margin-top: 2mm; }
       .qr svg { display: block; width: 20mm; height: 20mm; margin: 0 auto; }
       .qr small { display: block; font-size: 6pt; }
-      @media print { html, body { margin: 0; } .sheet { height: 180mm; } }
+      @media print { html, body { margin: 0; } .sheet { height: 190mm; } }
     `;
     page.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>FM-ST-019 RM · ${esc(rows[0].receipt)}</title><style>${printStyles}</style></head><body>${sheets}</body></html>`);
     page.document.close(); page.focus(); page.print();
