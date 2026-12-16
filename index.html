@@ -872,9 +872,9 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
 }
 
 </style>
-<link rel="stylesheet" href="pk-template.css?v=tahoma-1">
+<link rel="stylesheet" href="pk-template.css?v=bcl-ux-2026-12-16">
 <link rel="stylesheet" href="rm-qr.css?v=carbon-operations-1">
-<link rel="stylesheet" href="rm-incoming.css?v=carbon-operations-1">
+<link rel="stylesheet" href="rm-incoming.css?v=bcl-ux-2026-12-16">
 </head>
 <body>
 
@@ -890,7 +890,7 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
       </div>
     </div>
     <div class="meta">
-      <span class="badge sync-offline" id="cloudSyncBadge" title="ไม่มีการเชื่อมต่อฐานข้อมูล ข้อมูลเปลี่ยนแปลงในเบราว์เซอร์เครื่องนี้เท่านั้น">📁 ข้อมูลในเครื่อง · ไม่ซิงค์ข้ามเครื่อง</span>
+      <span class="badge sync-offline" id="cloudSyncBadge" title="ไม่มีการเชื่อมต่อฐานข้อมูล ข้อมูลเปลี่ยนแปลงในเบราว์เซอร์เครื่องนี้เท่านั้น">ข้อมูลในเครื่อง · ไม่ซิงค์ข้ามเครื่อง</span>
       <span id="reportDate">ณ วันที่: 25 ส.ค. 69</span>
       <button class="theme-toggle" id="themeToggle" type="button">โหมดมืด</button>
     </div>
@@ -903,7 +903,7 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
       <span class="dashboard-nav-name">RM WMS <small>RAW MATERIALS</small></span>
     </div>
     <div class="nav-heading">เมนูหลัก</div>
-    <button class="tab-btn active" data-tab="incoming" type="button">📦 รับเข้าและจัดเก็บ (QR) <span class="tab-badge" id="tabBadgeIncoming">0</span></button>
+    <button class="tab-btn active" data-tab="incoming" type="button">รับเข้าและจัดเก็บ (QR) <span class="tab-badge" id="tabBadgeIncoming">0</span></button>
   </nav>
   <main class="dashboard-content" id="mainDashboard" tabindex="-1">
   <div id="updateStatus" class="update-status no-print" hidden></div>
@@ -1564,21 +1564,22 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
   <!-- ============ TAB: QR RECEIVING & PUTAWAY ============ -->
   <div class="tab-pane" id="pane-incoming">
     <div class="panel rm-incoming-panel">
-      <h2>📦 รับเข้าและจัดเก็บด้วย QR</h2>
+      <h2>รับเข้าและจัดเก็บด้วย QR</h2>
       <p class="panel-sub">ขั้นตอนจาก PK WMS ที่ปรับสำหรับคลัง RM: รับสินค้า → พิมพ์ป้ายพาเลต → สแกนป้ายและตำแหน่ง → ยืนยันจัดเก็บ การสแกนอย่างเดียวยังไม่เพิ่มยอดในผังคลัง</p>
-      <p class="rm-incoming-notice">ข้อมูลรับเข้า ป้ายพาเลต และรายการจัดเก็บบันทึกเฉพาะในเบราว์เซอร์เครื่องนี้ ไม่มีการซิงค์ข้ามเครื่อง โปรดใช้เครื่องเดิมตั้งแต่รับเข้าจนจัดเก็บ และสำรองข้อมูลผังคลังเป็นระยะ</p>
+      <p class="rm-incoming-notice">ข้อมูลรับเข้าและจัดเก็บอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ซิงค์ข้ามเครื่อง ใช้เครื่องเดิมจนจัดเก็บเสร็จ และสำรองผังคลังเป็นระยะ</p>
       <div class="rm-incoming-master">
         <label for="rmInMasterFile">ทะเบียน SKU และผู้ขาย (Excel)</label>
         <input id="rmInMasterFile" type="file" accept=".xlsx,.xls">
         <p id="rmInMasterStatus" role="status">ยังไม่ได้โหลดทะเบียน SKU/ผู้ขาย · เลือกไฟล์ Excel เพื่อใช้รายการในขั้นตอนรับเข้าและจัดเก็บ (บันทึกเฉพาะเบราว์เซอร์เครื่องนี้)</p>
       </div>
       <div class="rm-incoming-steps">
-        <button type="button" data-incoming-view="receive" class="active">1 · รับสินค้า</button>
-        <button type="button" data-incoming-view="putaway">2 · จัดเก็บ</button>
-        <button type="button" data-incoming-view="history">3 · รายการล่าสุด</button>
+        <button type="button" data-incoming-view="receive" class="active" aria-pressed="true">1 · รับสินค้า</button>
+        <button type="button" data-incoming-view="putaway" aria-pressed="false">2 · จัดเก็บ</button>
+        <button type="button" data-incoming-view="history" aria-pressed="false">3 · รายการล่าสุด</button>
       </div>
       <section id="rmIncomingReceive" class="rm-incoming-view">
         <h3>รับวัตถุดิบและสร้างป้ายพาเลต</h3>
+        <p class="rm-incoming-required-note"><span aria-hidden="true">*</span> ช่องที่มีเครื่องหมายดอกจันจำเป็นต้องกรอก</p>
         <form id="rmIncomingForm" class="rm-incoming-form">
           <fieldset class="rm-incoming-group"><legend>1 · ข้อมูลรับเข้า</legend><div class="rm-incoming-group-grid">
           <label>เลขที่รับเข้า <input id="rmInReceipt" required maxlength="80" autocomplete="off"></label>
@@ -1606,10 +1607,11 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
           <button type="submit" class="rm-incoming-primary">บันทึกรับเข้าและสร้างป้าย QR</button>
         </form>
         <p id="rmInReceiveStatus" class="qr-feedback" role="status"></p>
-        <div id="rmInCreated" hidden><button id="rmInPrintCreated" type="button">🖨️ พิมพ์ป้ายชุดล่าสุด</button><button id="rmInGoPutaway" type="button">ไปจัดเก็บ →</button></div>
+        <div id="rmInCreated" hidden><button id="rmInPrintCreated" type="button">พิมพ์ป้ายชุดล่าสุด</button><button id="rmInGoPutaway" type="button">ไปจัดเก็บ</button></div>
       </section>
       <section id="rmIncomingPutaway" class="rm-incoming-view" hidden>
         <h3>สแกนป้ายพาเลตและตำแหน่ง</h3>
+        <p class="rm-incoming-required-note"><span aria-hidden="true">*</span> ช่องที่มีเครื่องหมายดอกจันจำเป็นต้องกรอก</p>
         <div class="rm-incoming-form">
           <label>QR ป้ายพาเลต (RMTAG) <input id="rmInTag" placeholder="สแกนหรือพิมพ์ RMTAG|…" autocomplete="off"></label>
           <label>QR ตำแหน่ง (RMLOC) <input id="rmInLocation" placeholder="สแกนหรือพิมพ์ RMLOC|…" autocomplete="off"></label>
@@ -1617,7 +1619,7 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
           <label>เลือกตำแหน่ง <select id="rmInSlot"><option value="">เลือกตำแหน่ง</option></select></label>
           <label>ผู้จัดเก็บ <input id="rmInStorer" maxlength="100" required></label>
         </div>
-        <div class="rm-incoming-actions"><button type="button" id="rmInTagCamera">📷 สแกนป้าย</button><button type="button" id="rmInLocationCamera">📷 สแกนตำแหน่ง</button><button type="button" id="rmInCameraStop" hidden>ปิดกล้อง</button></div>
+        <div class="rm-incoming-actions"><button type="button" id="rmInTagCamera">สแกนป้าย</button><button type="button" id="rmInLocationCamera">สแกนตำแหน่ง</button><button type="button" id="rmInCameraStop" hidden>ปิดกล้อง</button></div>
         <div id="rmInCamera" class="qr-camera" hidden></div>
         <div id="rmInPutawaySummary" class="rm-incoming-summary">รอสแกนป้ายพาเลตและตำแหน่ง</div>
         <button type="button" id="rmInConfirm" class="rm-incoming-primary" disabled>ยืนยันจัดเก็บ</button>

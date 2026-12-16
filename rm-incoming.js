@@ -143,7 +143,11 @@
   $('rmInAllocation').addEventListener('input', event => { if (event.target.matches('[data-pallet-qty]')) allocation(); });
   function view(name) {
     for (const section of ['receive', 'putaway', 'history']) $('rmIncoming' + nameOf(section)).hidden = section !== name;
-    for (const button of document.querySelectorAll('[data-incoming-view]')) button.classList.toggle('active', button.dataset.incomingView === name);
+    for (const button of document.querySelectorAll('[data-incoming-view]')) {
+      const active = button.dataset.incomingView === name;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
     stopCamera();
   }
   function nameOf(value) { return value.charAt(0).toUpperCase() + value.slice(1); }

@@ -429,3 +429,122 @@ header.top .header-logo { content: url("assets/bcl-logo.png"); }
   color: transparent;
   font-size: 0;
 }
+
+/* BCL warehouse palette and consistent dashboard surfaces. */
+:root {
+  --surface-1: #ffffff;
+  --page-plane: #f3f6f2;
+  --text-primary: #17261a;
+  --text-secondary: #46584a;
+  --text-muted: #5b6b5e;
+  --gridline: #e3e9e2;
+  --baseline: #aab8aa;
+  --border: #d4ded3;
+  --series-1: #17652a;
+  --series-1-wash: #e9f3e8;
+  --series-1-light: #cfe3cc;
+  --action-bg: #17652a;
+  --action-bg-hover: #124e22;
+  --series-2: #b45309;
+  --series-3: #287b45;
+  --series-4: #946200;
+  --status-critical: #a52727;
+  --status-critical-wash: #fff0ed;
+  --status-warning: #795000;
+  --status-warning-wash: #fff5d7;
+  --status-good: #17652a;
+  --status-good-wash: #e9f3e8;
+  --nav-ink: #17241a;
+  --nav-hover: #243a29;
+  --nav-badge: #334739;
+  --shadow-card: 0 1px 3px rgba(23, 38, 26, .06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-1: #1c271e;
+    --page-plane: #131b14;
+    --text-primary: #edf5ee;
+    --text-secondary: #bac8bc;
+    --text-muted: #a4b3a6;
+    --gridline: #2b372d;
+    --baseline: #566858;
+    --border: #36463a;
+    --series-1: #8fca8c;
+    --series-1-wash: #243b28;
+    --series-1-light: #33573a;
+    --action-bg: #285b31;
+    --action-bg-hover: #34723e;
+    --series-2: #ffb86b;
+    --series-3: #75cf91;
+    --series-4: #f1c75b;
+    --status-critical: #ffaaa0;
+    --status-critical-wash: #452a28;
+    --status-warning: #f4cf75;
+    --status-warning-wash: #3c321c;
+    --status-good: #8fca8c;
+    --status-good-wash: #243b28;
+    --nav-ink: #101711;
+    --nav-hover: #26372a;
+    --nav-badge: #334739;
+    --shadow-card: none;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-1: #1c271e;
+  --page-plane: #131b14;
+  --text-primary: #edf5ee;
+  --text-secondary: #bac8bc;
+  --text-muted: #a4b3a6;
+  --gridline: #2b372d;
+  --baseline: #566858;
+  --border: #36463a;
+  --series-1: #8fca8c;
+  --series-1-wash: #243b28;
+  --series-1-light: #33573a;
+  --action-bg: #285b31;
+  --action-bg-hover: #34723e;
+  --series-2: #ffb86b;
+  --series-3: #75cf91;
+  --series-4: #f1c75b;
+  --status-critical: #ffaaa0;
+  --status-critical-wash: #452a28;
+  --status-warning: #f4cf75;
+  --status-warning-wash: #3c321c;
+  --status-good: #8fca8c;
+  --status-good-wash: #243b28;
+  --nav-ink: #101711;
+  --nav-hover: #26372a;
+  --nav-badge: #334739;
+  --shadow-card: none;
+}
+
+body { background: var(--page-plane); color: var(--text-primary); }
+header.top { background: var(--page-plane); border-color: var(--border); }
+header.top h1 { font-size: 23px; font-weight: 600; }
+.dashboard-layout > .tabs { background: var(--nav-ink); }
+.dashboard-layout > .tabs .tab-btn.active {
+  background: var(--action-bg); border-left-color: #c9e7c3; box-shadow: none;
+}
+.dashboard-layout > .tabs .tab-btn:focus-visible,
+.dashboard-layout > .tabs .tab-btn:hover:not(.active) { outline-color: #b8e1b1; }
+.dashboard-content { background: var(--page-plane); }
+.panel, .kpi, .storage-gauge-card, .storage-money-card, .filter-bar {
+  background-color: var(--surface-1); border-color: var(--border);
+}
+.panel, .kpi, .storage-gauge-card, .storage-money-card { border-radius: 10px; }
+.panel { box-shadow: var(--shadow-card); }
+.panel h2 { color: var(--text-primary); }
+.filter-bar { border-radius: 8px; }
+.tab-btn.active, .rm-incoming-steps button.active,
+.rm-incoming-primary, .update-btn { background: var(--action-bg); border-color: var(--action-bg); }
+.update-btn:hover, .rm-incoming-primary:hover:not(:disabled) { background: var(--action-bg-hover); border-color: var(--action-bg-hover); filter: none; }
+.bar-fill { background: var(--series-1); }
+.theme-toggle, .update-btn { transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
