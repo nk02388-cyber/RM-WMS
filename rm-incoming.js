@@ -251,8 +251,8 @@
       .tag header { display: flex; justify-content: space-between; border-bottom: 1px solid #555; }
       .tag header strong { font-size: 16pt; }
       .tag p { margin: 2mm 0; }
-      .qr { text-align: center; }
-      .qr svg { width: 30mm; height: 30mm; }
+      .qr { text-align: center; margin-top: 2mm; }
+      .qr svg { display: block; width: 20mm; height: 20mm; margin: 0 auto; }
       .qr small { display: block; font-size: 6pt; }
       @media print { html, body { margin: 0; } .sheet { height: 180mm; } }
     `;
