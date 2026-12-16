@@ -152,6 +152,7 @@
     const product = identifyProduct(), count = Number($('rmInCount').value);
     const amounts = [...document.querySelectorAll('#rmInAllocation [data-pallet-qty]')].map(el => el.value);
     if (!product) { msg('rmInReceiveStatus', 'ไม่พบรหัสวัตถุดิบแบบตรงตัวในข้อมูล RM', true); return; }
+    if (!$('rmInMfg').value || !$('rmInExpiry').value || !$('rmInShelf').value.trim()) { msg('rmInReceiveStatus', 'กรอกวันที่ผลิต วันหมดอายุ และอายุวัตถุดิบให้ครบ', true); return; }
     if (!RMIncoming.validAllocation($('rmInQty').value, amounts) || amounts.length !== count) { msg('rmInReceiveStatus', 'ยอดต่อพาเลตไม่ตรงกับจำนวนรวม', true); return; }
     if ($('rmInMfg').value && $('rmInExpiry').value && $('rmInExpiry').value < $('rmInMfg').value) { msg('rmInReceiveStatus', 'วันหมดอายุต้องไม่ก่อนวันที่ผลิต', true); return; }
     if (!window.isSecureContext || !crypto.randomUUID) { msg('rmInReceiveStatus', 'การสร้างป้ายต้องเปิดเว็บผ่าน HTTPS หรือ localhost', true); return; }

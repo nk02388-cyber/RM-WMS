@@ -1600,9 +1600,9 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
           <label>จำนวนรวม <input id="rmInQty" type="number" min="0.001" step="0.001" required></label>
           <label>หน่วย <input id="rmInUnit" required maxlength="30"></label>
           <label>จำนวนพาเลต <input id="rmInCount" type="number" min="1" max="100" step="1" value="1" required></label>
-          <label>วันที่ผลิต (ถ้ามี) <input id="rmInMfg" type="date"></label>
-          <label>วันหมดอายุ (ถ้ามี) <input id="rmInExpiry" type="date"></label>
-          <label>อายุวัตถุดิบ (ถ้ามี) <input id="rmInShelf" maxlength="50" placeholder="เช่น 2 ปี"></label>
+          <label>วันที่ผลิต <input id="rmInMfg" type="date" required></label>
+          <label>วันหมดอายุ <input id="rmInExpiry" type="date" required></label>
+          <label>อายุวัตถุดิบ <input id="rmInShelf" maxlength="50" placeholder="เช่น 2 ปี" required></label>
           <div class="rm-incoming-wide" id="rmInAllocation"></div>
           <button type="submit" class="rm-incoming-primary">บันทึกรับเข้าและสร้างป้าย QR</button>
         </form>
