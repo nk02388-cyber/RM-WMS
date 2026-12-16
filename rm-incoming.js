@@ -230,7 +230,33 @@
     page.opener = null;
     const label = tag => { const qr = qrcode(0, 'M'); qr.addData(RMIncoming.tagPayload(tag.id)); qr.make(); return `<article class="tag"><header><b>FM-ST-019 · ใบกำกับวัตถุดิบ RM</b><strong>${tag.index}/${tag.count}</strong></header><p>เลขที่รับเข้า: <b>${esc(tag.receipt)}</b></p><p>ผู้ส่งมอบ: ${esc(tag.supplier || '—')}</p><p>รหัส: <b>${esc(tag.code)}</b> · ${esc(tag.name)}</p><p>Lot: ${esc(tag.lot)}</p><p>จำนวนพาเลต: <b>${esc(tag.qty)} ${esc(tag.unit)}</b> / รวม ${esc(tag.total)} ${esc(tag.unit)}</p><p>วันที่รับ: ${esc(tag.received)} · ผลิต: ${esc(tag.mfg || '—')} · หมดอายุ: ${esc(tag.expiry || '—')}</p><div class="qr">${qr.createSvgTag(3, 1)}<small>${esc(RMIncoming.tagPayload(tag.id))}</small></div></article>`; };
     const sheets = rows.map(tag => `<section class="sheet">${label(tag).repeat(4)}</section>`).join('');
-    page.document.write(`<!doctype html><html lang="th"><meta charset="utf-8"><title>FM-ST-019 RM · ${esc(rows[0].receipt)}</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:9pt Arial,sans-serif;color:#111}.sheet{width:277mm;height:190mm;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:4mm;break-after:page}.sheet:last-child{break-after:auto}.tag{border:1.5px solid #111;padding:3mm;overflow:hidden;overflow-wrap:anywhere}.tag header{display:flex;justify-content:space-between;border-bottom:1px solid #555}.tag header strong{font-size:16pt}.tag p{margin:2mm 0}.qr{text-align:center}.qr svg{width:30mm;height:30mm}.qr small{display:block;font-size:6pt}</style>${sheets}</html>`);
+    const printStyles = `
+      @page { size: A4 landscape; margin: 10mm; }
+      * { box-sizing: border-box; }
+      html, body { width: 277mm; margin: 0; padding: 0; }
+      body { font: 9pt Arial, sans-serif; color: #111; }
+      .sheet {
+        width: 277mm; height: 180mm; margin: 0;
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4mm;
+        break-inside: avoid; page-break-inside: avoid;
+        break-after: page; page-break-after: always;
+      }
+      .sheet:last-child { break-after: auto; page-break-after: auto; }
+      .tag {
+        min-width: 0; min-height: 0; margin: 0; padding: 3mm;
+        border: 1.5px solid #111; overflow: hidden; overflow-wrap: anywhere;
+        break-inside: avoid; page-break-inside: avoid;
+      }
+      .tag header { display: flex; justify-content: space-between; border-bottom: 1px solid #555; }
+      .tag header strong { font-size: 16pt; }
+      .tag p { margin: 2mm 0; }
+      .qr { text-align: center; }
+      .qr svg { width: 30mm; height: 30mm; }
+      .qr small { display: block; font-size: 6pt; }
+      @media print { html, body { margin: 0; } .sheet { height: 180mm; } }
+    `;
+    page.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>FM-ST-019 RM · ${esc(rows[0].receipt)}</title><style>${printStyles}</style></head><body>${sheets}</body></html>`);
     page.document.close(); page.focus(); page.print();
   }
   $('rmInPrintCreated').addEventListener('click', () => printTags(created));
