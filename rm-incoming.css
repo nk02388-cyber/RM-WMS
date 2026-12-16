@@ -2,24 +2,24 @@
 .rm-incoming-master { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(220px, 2fr); gap: 8px 12px; align-items: center; padding: 12px; margin: 12px 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); }
 .rm-incoming-master label { font-weight: 700; }
 .rm-incoming-master p { grid-column: 1 / -1; margin: 0; color: var(--text-secondary); font-size: 13px; }
-.rm-incoming-notice { padding: 12px 14px; border: 1px solid #e8bf75; border-radius: 10px; background: #fff8e7; color: #633d00; line-height: 1.6; }
+.rm-incoming-notice { padding: 12px 16px; border: 1px solid var(--status-warning); border-radius: 0; background: var(--status-warning-wash); color: var(--text-primary); line-height: 1.6; }
 .rm-incoming-steps, .rm-incoming-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-.rm-incoming-steps button, .rm-incoming-actions button, .rm-incoming-history button, #rmInCreated button { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
-.rm-incoming-steps button.active { background: #2345a6; color: white; border-color: #2345a6; }
+.rm-incoming-steps button, .rm-incoming-actions button, .rm-incoming-history button, #rmInCreated button { min-height: 44px; border: 1px solid var(--border); border-radius: 0; padding: 8px 12px; background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.rm-incoming-steps button.active { background: #0f62fe; color: white; border-color: #0f62fe; }
 .rm-incoming-view[hidden], .rm-incoming-history[hidden], #rmInCreated[hidden] { display: none; }
 .rm-incoming-view h3 { margin: 18px 0 12px; }
 .rm-incoming-form { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
-.rm-incoming-form label { display: flex; flex-direction: column; gap: 5px; font-weight: 700; font-size: 13px; }
-.rm-incoming-form input, .rm-incoming-form select { min-width: 0; width: 100%; height: 40px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-1); color: var(--text-primary); }
+.rm-incoming-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
+.rm-incoming-form input, .rm-incoming-form select { min-width: 0; width: 100%; min-height: 44px; height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-bottom: 2px solid var(--text-secondary); border-radius: 0; background: var(--surface-1); color: var(--text-primary); }
 .rm-incoming-wide { grid-column: 1/-1; }
 .rm-incoming-allocation { display: grid; grid-template-columns: repeat(auto-fill,minmax(135px,1fr)); gap: 8px; margin: 10px 0; }
-.rm-incoming-primary { width: fit-content; min-height: 40px; padding: 9px 18px; border: 0; border-radius: 8px; background: #2345a6; color: white; font-weight: 700; cursor: pointer; }
+.rm-incoming-primary { width: fit-content; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 0; background: #0f62fe; color: white; font-weight: 600; cursor: pointer; }
 .rm-incoming-primary:disabled { opacity: .5; cursor: not-allowed; }
-.rm-incoming-summary { padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); margin: 12px 0; line-height: 1.7; }
+.rm-incoming-summary { padding: 16px; border: 1px solid var(--border); border-radius: 0; background: var(--surface-1); margin: 12px 0; line-height: 1.7; }
 .rm-incoming-history { display: grid; gap: 9px; }
-.rm-incoming-record { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: var(--surface-1); line-height: 1.7; }
+.rm-incoming-record { border: 1px solid var(--border); border-radius: 0; padding: 12px; background: var(--surface-1); line-height: 1.7; }
 .rm-incoming-record strong { margin-right: 12px; }
 .rm-incoming-record span { color: var(--text-secondary); }
 .rm-incoming-record div:last-child { display: flex; gap: 8px; margin-top: 8px; }
-@media(max-width:750px){ .rm-incoming-form { grid-template-columns: 1fr; } }
+@media(max-width:750px){ .rm-incoming-form { grid-template-columns: 1fr; } .rm-incoming-form input, .rm-incoming-form select { font-size: 16px; } }
 @media(max-width:620px){ .rm-incoming-master { grid-template-columns: 1fr; } }

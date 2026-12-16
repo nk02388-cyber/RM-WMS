@@ -158,7 +158,7 @@
     const receipt = $('rmInReceipt').value.trim(), receiver = $('rmInReceiver').value.trim(), lot = $('rmInLot').value.trim(), unit = $('rmInUnit').value.trim();
     if (!receipt || !receiver || !lot || !unit) { msg('rmInReceiveStatus', 'กรอกเลขที่รับเข้า ผู้รับเข้า Lot และหน่วยให้ครบ', true); return; }
     const batch = crypto.randomUUID(), now = new Date().toISOString();
-    const batchTags = amounts.map((amount, index) => ({ id: crypto.randomUUID(), batch, index: index + 1, count, receipt, receiver, supplier: $('rmInSupplier').value.trim(), received: $('rmInDate').value, code: product.code, name: product.name, lot, qty: Number(amount), total: Number($('rmInQty').value), unit, mfg: $('rmInMfg').value, expiry: $('rmInExpiry').value, shelf: $('rmInShelf').value.trim(), status: 'pending', createdAt: now }));
+    const batchTags = amounts.map((amount, index) => ({ id: crypto.randomUUID(), batch, index: index + 1, count, receipt, receiver, supplier: $('rmInSupplier').value.trim(), received: $('rmInDate').value, receivedTime: $('rmInTime').value, code: product.code, name: product.name, lot, qty: Number(amount), total: Number($('rmInQty').value), unit, mfg: $('rmInMfg').value, expiry: $('rmInExpiry').value, shelf: $('rmInShelf').value.trim(), status: 'pending', createdAt: now }));
     busy = true;
     try {
       saveTags([...tags, ...batchTags]); created = batchTags;
@@ -228,7 +228,7 @@
     const page = window.open('', '_blank');
     if (!page) { msg('rmInReceiveStatus', 'เบราว์เซอร์ปิดกั้นหน้าพิมพ์ กรุณาอนุญาตป๊อปอัป', true); return; }
     page.opener = null;
-    const label = tag => { const qr = qrcode(0, 'M'); qr.addData(RMIncoming.tagPayload(tag.id)); qr.make(); return `<article class="tag"><header><b>FM-ST-019 · ใบกำกับวัตถุดิบ RM</b><strong>${tag.index}/${tag.count}</strong></header><p>เลขที่รับเข้า: <b>${esc(tag.receipt)}</b></p><p>ผู้ส่งมอบ: ${esc(tag.supplier || '—')}</p><p>รหัส: <b>${esc(tag.code)}</b> · ${esc(tag.name)}</p><p>Lot: ${esc(tag.lot)}</p><p>จำนวนพาเลต: <b>${esc(tag.qty)} ${esc(tag.unit)}</b> / รวม ${esc(tag.total)} ${esc(tag.unit)}</p><p>วันที่รับ: ${esc(tag.received)} · ผลิต: ${esc(tag.mfg || '—')} · หมดอายุ: ${esc(tag.expiry || '—')}</p><div class="qr">${qr.createSvgTag(3, 1)}<small>${esc(RMIncoming.tagPayload(tag.id))}</small></div></article>`; };
+    const label = tag => { const qr = qrcode(0, 'M'); qr.addData(RMIncoming.tagPayload(tag.id)); qr.make(); return `<article class="tag"><header><b>FM-ST-019 ใบกำกับสินค้าและวัตถุดิบ</b><strong>${tag.index}/${tag.count}</strong></header><p>Receiving No.: <b>${esc(tag.receipt)}</b></p><p>Supplier: ${esc(tag.supplier || '—')}</p><p>Product Code: <b>${esc(tag.code)}</b></p><p><b>Product Name: ${esc(tag.name)}</b></p><p>Lot: ${esc(tag.lot)}</p><p>จำนวนรวม: ${esc(tag.total)} ${esc(tag.unit)} · ${esc(tag.qty)} พาเลต</p><p>จำนวนในพาเลต: <b>${esc(tag.qty)} ${esc(tag.unit)}</b></p><p>วันที่รับ: ${esc(tag.received)} · เวลารับเข้า: ${esc(tag.receivedTime || '—')} · ผลิต: ${esc(tag.mfg || '—')} · หมดอายุ: ${esc(tag.expiry || '—')}</p><div class="qr">${qr.createSvgTag(3, 1)}<small>${esc(RMIncoming.tagPayload(tag.id))}</small></div></article>`; };
     const sheets = rows.map(tag => `<section class="sheet">${label(tag).repeat(4)}</section>`).join('');
     const printStyles = `
       @page { size: A4 landscape; margin: 10mm; }

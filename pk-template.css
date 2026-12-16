@@ -1,5 +1,5 @@
 /* RM operations shell based on the PK WMS two-rail layout. */
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap");
 :root {
   color-scheme: light;
   --surface-1: #f4f4f4;
@@ -19,9 +19,9 @@
   --status-warning-wash: #fff4ce;
   --status-good: #198038;
   --status-good-wash: #e9f6eb;
-  --nav-ink: #17365d;
-  --nav-hover: #2b537f;
-  --nav-badge: #355a83;
+  --nav-ink: #262626;
+  --nav-hover: #393939;
+  --nav-badge: #525252;
   --shadow-card: none;
 }
 
@@ -45,9 +45,9 @@
     --status-warning-wash: #3b3215;
     --status-good: #7bd296;
     --status-good-wash: #1e3b29;
-    --nav-ink: #102b4a;
-    --nav-hover: #254c73;
-    --nav-badge: #315578;
+    --nav-ink: #161616;
+    --nav-hover: #393939;
+    --nav-badge: #525252;
     --shadow-card: none;
   }
 }
@@ -71,9 +71,9 @@
   --status-warning-wash: #3b3215;
   --status-good: #7bd296;
   --status-good-wash: #1e3b29;
-  --nav-ink: #102b4a;
-  --nav-hover: #254c73;
-  --nav-badge: #315578;
+  --nav-ink: #161616;
+  --nav-hover: #393939;
+  --nav-badge: #525252;
   --shadow-card: none;
 }
 
@@ -247,33 +247,79 @@ tbody tr:hover td { background: var(--series-1-wash); }
     background: var(--page-plane);
     color: var(--text-primary);
     font-family: "IBM Plex Sans Thai", "IBM Plex Sans", "Noto Sans Thai", system-ui, sans-serif;
-    letter-spacing: .01em;
+    font-size: 14px;
+    line-height: 1.5;
   }
   header.top {
     border-radius: 0;
     box-shadow: none;
     background: var(--page-plane);
   }
+  header.top h1 { font-size: 24px; font-weight: 300; line-height: 1.3; letter-spacing: 0; }
+  header.top .co { color: var(--text-secondary); font-size: 12px; }
+  #cloudSyncBadge, #reportDate { border: 1px solid var(--border); border-radius: 0; background: var(--surface-1); color: var(--text-secondary); font-size: 12px; font-weight: 500; }
+  #reportDate { min-height: 44px; padding: 8px 12px; }
+  #reportDate::before { box-shadow: none; }
   .dashboard-nav-brand { display: none; }
-  .nav-heading { color: var(--text-secondary); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; }
+  .nav-heading { color: var(--text-secondary); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
   .panel, .kpi, .storage-gauge-card, .storage-money-card, .filter-bar {
     border-radius: 0;
     box-shadow: none;
   }
-  .panel h2 { font-weight: 600; }
+  .panel { margin-bottom: 16px; padding: 16px; }
+  .panel h2 { font-size: 18px; font-weight: 500; line-height: 1.4; }
+  .panel .panel-sub { font-size: 13px; color: var(--text-secondary); }
+  .storage-summary-row, .kpi-row { gap: 12px; margin-bottom: 16px; }
+  .storage-gauge-card, .storage-money-card { padding: 16px; }
+  .storage-gauge-title, .storage-money-title { font-size: 18px; font-weight: 500; line-height: 1.4; }
+  .storage-money-card { border: 1px solid var(--border); border-top: 2px solid var(--series-1); background: var(--surface-1); }
+  .storage-money-card, .storage-money-card .storage-money-title,
+  .storage-money-card .storage-money-value, .storage-money-card .storage-money-sub { color: var(--text-primary); }
+  .storage-money-card .storage-money-sub { color: var(--text-secondary); }
+  .storage-money-value { font-size: clamp(25px, 2.3vw, 36px); font-weight: 500; }
   .kpi { border-top: 2px solid var(--series-1); }
   .kpi::before { display: none; }
   .kpi.good { border-top-color: var(--status-good); }
   .kpi.critical { border-top-color: var(--status-critical); }
-  .filter-bar select, .dashboard-content :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  .kpi .label { font-size: 13px; font-weight: 600; }
+  .kpi .value { font-variant-numeric: tabular-nums; }
+  .filter-bar { gap: 8px; margin-bottom: 16px; padding: 12px; }
+  .filter-bar label { font-size: 13px; font-weight: 600; }
+  .filter-bar :where(input, select),
+  .dashboard-content :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    min-height: 44px;
+    border: 1px solid var(--border);
+    border-bottom: 2px solid var(--text-secondary);
     border-radius: 0;
+    background-color: var(--surface-1);
+    color: var(--text-primary);
   }
+  .filter-bar select, .filter-bar input[type="text"] {
+    min-height: 44px;
+    border-radius: 0;
+    background: var(--surface-1);
+    border-bottom: 2px solid var(--text-secondary);
+  }
+  .dashboard-content :where(button, input, select, textarea, [tabindex]):focus-visible,
+  header.top button:focus-visible, .tabs button:focus-visible {
+    outline: 2px solid var(--series-1); outline-offset: 2px;
+  }
+  .badge, .tab-btn .tab-badge, .stockdiff-group-chip { border-radius: 0; }
+  .stockdiff-group-chip { min-height: 44px; padding: 8px 12px; }
+  .table-scroll thead th, thead th { background: var(--surface-1); color: var(--text-secondary); font-weight: 600; }
+  table, .num, .storage-gauge-pct, .storage-money-value,
+  .kpi .value, .tab-badge, .donut-center-value, .donut-legend-val { font-variant-numeric: tabular-nums; }
+  .bar-fill { background: var(--series-1); border-radius: 0; }
+  .bar-track { border-radius: 0; }
   .dashboard-content .report-panel-fullbleed, .table-scroll { border-radius: 0; }
-  .theme-toggle, .update-btn { border-radius: 0; }
+  .theme-toggle, .update-btn { min-height: 44px; border-radius: 0; font-size: 13px; font-weight: 600; }
+  .update-btn { margin-left: 0; background: var(--series-1); border-color: var(--series-1); }
+  .update-btn:hover { background: #0050e6; border-color: #0050e6; filter: none; }
+  .callout, .update-status { border-radius: 0; }
 }
 
 @media screen and (min-width: 1024px) {
-  body { --dashboard-sidebar-w: 288px; --dashboard-header-h: 76px; padding: 0; }
+  body { --dashboard-sidebar-w: 256px; --dashboard-header-h: 80px; padding: 0; }
   .wrap {
     display: grid;
     grid-template-columns: var(--dashboard-sidebar-w) minmax(0, 1fr);
@@ -289,15 +335,14 @@ tbody tr:hover td { background: var(--series-1-wash); }
     border: 0; border-bottom: 1px solid var(--border);
   }
   header.top .header-logo { display: none; }
-  header.top h1 { font-size: 19px; }
-  header.top .co { font-size: 11px; }
+  header.top h1 { font-size: 24px; }
   .dashboard-layout > .tabs {
     grid-column: 1; grid-row: 1 / span 3;
     position: sticky; top: 0; z-index: 101;
     display: flex; flex-direction: column; align-items: stretch; align-self: start;
     width: 100%; height: 100vh; height: 100dvh;
     min-height: 0; max-height: 100vh; max-height: 100dvh;
-    margin: 0; padding: 0 14px 24px; gap: 4px;
+    margin: 0; padding: 0 12px 24px; gap: 4px;
     border: 0; border-radius: 0; box-shadow: none;
     overflow-x: hidden; overflow-y: auto;
     background: var(--nav-ink);
@@ -305,32 +350,32 @@ tbody tr:hover td { background: var(--series-1-wash); }
   .dashboard-nav-brand {
     display: flex; align-items: center; gap: 11px; flex: none;
     min-height: var(--dashboard-header-h); height: var(--dashboard-header-h);
-    margin: 0 -14px 12px; padding: 0 20px;
+    margin: 0 -12px 12px; padding: 0 16px;
     border-bottom: 1px solid rgba(255,255,255,.2);
     color: #fff;
   }
   .dashboard-nav-mark {
     display: grid; place-items: center; flex: none;
     width: 40px; height: 40px;
-    border: 2px solid #a6c8ff;
+    border: 1px solid #a8a8a8;
     color: #fff; font-family: "IBM Plex Sans", sans-serif;
     font-size: 12px; font-weight: 700; letter-spacing: -.02em;
   }
   .dashboard-nav-name { display: grid; gap: 2px; font-size: 16px; font-weight: 700; line-height: 1.15; }
-  .dashboard-nav-name small { color: #c6d8f1; font: 500 10px/1.3 "IBM Plex Sans", sans-serif; letter-spacing: .12em; }
+  .dashboard-nav-name small { color: #c6c6c6; font: 500 10px/1.3 "IBM Plex Sans", sans-serif; letter-spacing: .12em; }
   .dashboard-layout > .tabs .nav-heading {
     margin: 0 0 4px; padding: 0 12px;
-    color: #c6d8f1;
+    color: #c6c6c6;
   }
   .dashboard-layout > .tabs .tab-btn {
-    width: 100%; min-height: 44px; margin: 0; padding: 9px 10px;
+    width: 100%; min-height: 44px; margin: 0; padding: 8px 10px;
     border: 0; border-left: 3px solid transparent; border-radius: 0;
     color: #f4f4f4; background: transparent;
     font-weight: 500; white-space: normal; text-align: left; line-height: 1.4;
   }
   .dashboard-layout > .tabs .tab-btn:hover:not(.active) { color: #fff; background: var(--nav-hover); }
   .dashboard-layout > .tabs .tab-btn.active {
-    color: #fff; background: #0f62fe; border-left-color: #a6c8ff;
+    color: #fff; background: #0f62fe; border-left-color: #fff;
     box-shadow: none;
   }
   .dashboard-layout > .tabs .tab-badge { margin-left: auto; flex: none; color: #fff; background: var(--nav-badge); }
@@ -339,7 +384,7 @@ tbody tr:hover td { background: var(--series-1-wash); }
   .dashboard-layout > .dashboard-content {
     grid-column: 2; grid-row: 2;
     min-width: 0; min-height: calc(100vh - var(--dashboard-header-h));
-    padding: 20px clamp(18px, 2vw, 32px) 36px;
+    padding: 24px clamp(16px, 2vw, 32px) 32px;
     background: var(--page-plane);
   }
   .wrap > footer { grid-column: 2; grid-row: 3; margin: 0; padding: 14px clamp(18px, 2vw, 32px) 22px; }
@@ -347,6 +392,31 @@ tbody tr:hover td { background: var(--series-1-wash); }
 
 @media screen and (max-width: 1023px) {
   .dashboard-nav-brand, .nav-heading { display: none; }
-  .tabs { gap: 4px; border-radius: 0; }
-  .tab-btn { border-radius: 0; }
+  .tabs {
+    gap: 0; margin-bottom: 16px; padding: 0;
+    border: 1px solid var(--border); border-radius: 0;
+    box-shadow: none; background: var(--surface-1);
+  }
+  .tab-btn {
+    min-height: 44px; margin: 0; padding: 8px 12px;
+    border-radius: 0; white-space: nowrap;
+  }
+  .tab-btn.active { color: #fff; background: #0f62fe; border-color: #0f62fe; box-shadow: none; }
+  .tab-btn.active .tab-badge { background: #fff; color: #161616; }
+  header.top .header-logo { border-radius: 0; }
+  header.top { margin-bottom: 12px; }
+  .dashboard-content { min-width: 0; }
+}
+
+@media screen and (max-width: 640px) {
+  body { padding: 8px; }
+  header.top { padding: 12px; }
+  header.top h1 { font-size: 24px; }
+  header.top .co { font-size: 12px; }
+  .panel { padding: 12px; }
+  .dashboard-content :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+  }
+  .dashboard-content :where(button, [role="button"]),
+  .tabs .tab-btn, header.top .theme-toggle { min-height: 44px; }
 }

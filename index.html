@@ -872,9 +872,9 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
 }
 
 </style>
-<link rel="stylesheet" href="pk-template.css?v=pk-wms-two-rail-1">
-<link rel="stylesheet" href="rm-qr.css">
-<link rel="stylesheet" href="rm-incoming.css">
+<link rel="stylesheet" href="pk-template.css?v=carbon-operations-1">
+<link rel="stylesheet" href="rm-qr.css?v=carbon-operations-1">
+<link rel="stylesheet" href="rm-incoming.css?v=carbon-operations-1">
 </head>
 <body>
 
@@ -1591,6 +1591,7 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
         <form id="rmIncomingForm" class="rm-incoming-form">
           <label>เลขที่รับเข้า <input id="rmInReceipt" required maxlength="80" autocomplete="off"></label>
           <label>วันที่รับเข้า <input id="rmInDate" type="date" required></label>
+          <label>เวลารับเข้า <input id="rmInTime" type="time" required></label>
           <label>ผู้รับเข้า <input id="rmInReceiver" required maxlength="100"></label>
           <label>ผู้ขาย/ผู้ส่งมอบ <input id="rmInSupplier" maxlength="100" list="rmInSupplierOptions" autocomplete="off"><datalist id="rmInSupplierOptions"></datalist></label>
           <label>รหัสวัตถุดิบ / QR สินค้า <input id="rmInProduct" required list="rmInProducts" autocomplete="off"><datalist id="rmInProducts"></datalist></label>
