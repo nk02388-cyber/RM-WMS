@@ -56,7 +56,7 @@
       });
     }
     $('rmInProducts').replaceChildren(...[...catalog.values()].map(item => {
-      const option = document.createElement('option'); option.value = item.code; option.label = item.name; return option;
+      const option = document.createElement('option'); option.value = `${item.code} · ${item.name}`; option.label = `${item.code} · ${item.name}`; return option;
     }));
   }
   rebuildCatalog();
@@ -78,8 +78,9 @@
   function identifyProduct() {
     const raw = $('rmInProduct').value.trim();
     const parts = raw.split('|');
-    const code = parts[0].trim().toUpperCase() === 'RMITEM' && parts.length === 2 ? parts[1].trim().toUpperCase() : raw.toUpperCase();
-    const item = catalog.get(code);
+    const qrCode = parts[0].trim().toUpperCase() === 'RMITEM' && parts.length === 2 ? parts[1].trim().toUpperCase() : '';
+    const typed = qrCode || raw.split(' · ')[0].trim().toUpperCase();
+    const item = catalog.get(typed) || [...catalog.values()].find(row => row.name.trim().toLocaleLowerCase() === raw.toLocaleLowerCase());
     $('rmInName').value = item?.name || '';
     if (item) { $('rmInProduct').value = item.code; $('rmInUnit').value = item.unit; setSupplierOptions(item); }
     return item || null;
