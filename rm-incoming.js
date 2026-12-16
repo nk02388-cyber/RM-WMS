@@ -244,7 +244,7 @@
       @page { size: A4 landscape; margin: 10mm; }
       * { box-sizing: border-box; }
       html, body { width: 277mm; margin: 0; padding: 0; }
-      body { font: 9pt Arial, sans-serif; color: #111; }
+      body { font: 9pt Tahoma, "Noto Sans Thai", sans-serif; color: #111; }
       .sheet {
         width: 277mm; height: 190mm; margin: 0;
         display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
