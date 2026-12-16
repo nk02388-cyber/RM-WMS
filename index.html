@@ -1589,20 +1589,28 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
       <section id="rmIncomingReceive" class="rm-incoming-view">
         <h3>รับวัตถุดิบและสร้างป้ายพาเลต</h3>
         <form id="rmIncomingForm" class="rm-incoming-form">
+          <fieldset class="rm-incoming-group"><legend>1 · ข้อมูลรับเข้า</legend><div class="rm-incoming-group-grid">
           <label>เลขที่รับเข้า <input id="rmInReceipt" required maxlength="80" autocomplete="off"></label>
           <label>วันที่รับเข้า <input id="rmInDate" type="date" required></label>
           <label>เวลารับเข้า <input id="rmInTime" type="time" required></label>
-          <label>ผู้รับเข้า <input id="rmInReceiver" required maxlength="100"></label>
+          <label>ผู้รับเข้า <input id="rmInReceiver" list="rmInReceiverHistory" required maxlength="100" autocomplete="off"><datalist id="rmInReceiverHistory"></datalist></label>
+          </div></fieldset>
+          <fieldset class="rm-incoming-group"><legend>2 · ผู้ขายและข้อมูลวัตถุดิบ</legend><div class="rm-incoming-group-grid">
           <label>ผู้ขาย/ผู้ส่งมอบ <input id="rmInSupplier" maxlength="100" list="rmInSupplierOptions" autocomplete="off"><datalist id="rmInSupplierOptions"></datalist></label>
           <label>รหัสวัตถุดิบ / QR สินค้า <input id="rmInProduct" required list="rmInProducts" autocomplete="off"><datalist id="rmInProducts"></datalist></label>
           <label>ชื่อวัตถุดิบ <input id="rmInName" readonly></label>
           <label>Lot No. <input id="rmInLot" required maxlength="100"></label>
+          </div></fieldset>
+          <fieldset class="rm-incoming-group"><legend>3 · จำนวนและการแบ่งพาเลต</legend><div class="rm-incoming-group-grid">
           <label>จำนวนรวม <input id="rmInQty" type="number" min="0.001" step="0.001" required></label>
           <label>หน่วย <input id="rmInUnit" required maxlength="30"></label>
           <label>จำนวนพาเลต <input id="rmInCount" type="number" min="1" max="100" step="1" value="1" required></label>
+          </div></fieldset>
+          <fieldset class="rm-incoming-group"><legend>4 · อายุวัตถุดิบ</legend><div class="rm-incoming-group-grid">
           <label>วันที่ผลิต <input id="rmInMfg" type="date" required></label>
           <label>วันหมดอายุ <input id="rmInExpiry" type="date" required></label>
           <label>อายุวัตถุดิบ <input id="rmInShelf" maxlength="50" placeholder="เช่น 2 ปี" required></label>
+          </div></fieldset>
           <div class="rm-incoming-wide" id="rmInAllocation"></div>
           <button type="submit" class="rm-incoming-primary">บันทึกรับเข้าและสร้างป้าย QR</button>
         </form>

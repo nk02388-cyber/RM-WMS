@@ -9,6 +9,9 @@
 .rm-incoming-view[hidden], .rm-incoming-history[hidden], #rmInCreated[hidden] { display: none; }
 .rm-incoming-view h3 { margin: 18px 0 12px; }
 .rm-incoming-form { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.rm-incoming-group { grid-column: 1/-1; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 0; }
+.rm-incoming-group legend { padding: 0 8px; color: var(--text-primary); font-size: 14px; font-weight: 600; }
+.rm-incoming-group-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .rm-incoming-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
 .rm-incoming-form input, .rm-incoming-form select { min-width: 0; width: 100%; min-height: 44px; height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-bottom: 2px solid var(--text-secondary); border-radius: 0; background: var(--surface-1); color: var(--text-primary); }
 .rm-incoming-wide { grid-column: 1/-1; }
@@ -21,5 +24,5 @@
 .rm-incoming-record strong { margin-right: 12px; }
 .rm-incoming-record span { color: var(--text-secondary); }
 .rm-incoming-record div:last-child { display: flex; gap: 8px; margin-top: 8px; }
-@media(max-width:750px){ .rm-incoming-form { grid-template-columns: 1fr; } .rm-incoming-form input, .rm-incoming-form select { font-size: 16px; } }
+@media(max-width:750px){ .rm-incoming-form { grid-template-columns: 1fr; } .rm-incoming-group-grid { grid-template-columns: 1fr; } .rm-incoming-form input, .rm-incoming-form select { font-size: 16px; } }
 @media(max-width:620px){ .rm-incoming-master { grid-template-columns: 1fr; } }

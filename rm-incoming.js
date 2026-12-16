@@ -16,6 +16,7 @@
     localStorage.setItem(key, JSON.stringify(next));
     tags = next;
     renderHistory();
+    refreshReceiverHistory();
   }
   try {
     const parsed = JSON.parse(localStorage.getItem(key) || '[]');
@@ -59,6 +60,13 @@
     }));
   }
   rebuildCatalog();
+  function refreshReceiverHistory() {
+    const list = $('rmInReceiverHistory');
+    if (!list) return;
+    const recent = [...new Set([...tags].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).map(tag => String(tag.receiver || '').trim()).filter(Boolean))].slice(0, 5);
+    list.replaceChildren(...recent.map(name => new Option(name, name)));
+  }
+  refreshReceiverHistory();
   function setSupplierOptions(item) {
     const list = $('rmInSupplierOptions');
     list.replaceChildren(...(item?.suppliers || []).map(name => new Option(name, name)));
