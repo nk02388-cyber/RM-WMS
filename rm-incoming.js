@@ -1,11 +1,17 @@
 (() => {
   const $ = id => document.getElementById(id);
   const key = 'rmIncomingTags_v1';
+  const masterKey = 'rmSkuSupplierCatalog_v1';
   const esc = value => escapeHtml(value);
   const locations = Object.entries(FLOORPLAN.slots).map(([id, slot]) => ({ id, code: slot.code, zone: slot.code.split('-')[0] }));
   let tags = [], selectedTag = null, selectedLocation = null, created = [], busy = false;
   let camera = null, cameraRunning = false, cameraGeneration = 0;
   function msg(id, value, error = false) { $(id).textContent = value; $(id).dataset.error = String(error); }
+  let masterItems = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(masterKey) || '[]');
+    if (Array.isArray(saved)) masterItems = saved;
+  } catch (_) { msg('rmInMasterStatus', 'อ่านทะเบียน SKU/ผู้ขายในเครื่องนี้ไม่ได้ · นำเข้าไฟล์ Excel อีกครั้ง', true); }
   function saveTags(next) {
     localStorage.setItem(key, JSON.stringify(next));
     tags = next;
@@ -26,17 +32,40 @@
     try { saveTags(recovered); } catch (_) { tags = recovered; }
   }
   const catalog = new Map();
-  for (const item of STOCK.items || []) {
-    const code = String(item?.code || '').trim().toUpperCase();
-    if (code && !catalog.has(code)) catalog.set(code, { code: item.code, name: item.name || '', unit: item.unit || '' });
+  function rebuildCatalog() {
+    catalog.clear();
+    for (const item of STOCK.items || []) {
+      const code = String(item?.code || '').trim().toUpperCase();
+      if (code && !catalog.has(code)) catalog.set(code, { code: item.code, name: item.name || '', unit: item.unit || '', suppliers: [] });
+    }
+    for (const items of Object.values(SLOT_INVENTORY)) for (const item of Array.isArray(items) ? items : []) {
+      const code = String(item?.code || '').trim().toUpperCase();
+      if (code && !catalog.has(code)) catalog.set(code, { code: item.code, name: item.name || '', unit: item.unit || '', suppliers: [] });
+    }
+    for (const item of masterItems) {
+      const code = String(item?.code || '').trim().toUpperCase();
+      if (!code) continue;
+      const existing = catalog.get(code) || {};
+      catalog.set(code, {
+        ...existing,
+        code: String(item.code).trim(),
+        name: String(item.name || existing.name || '').trim(),
+        unit: String(item.unit || existing.unit || '').trim(),
+        suppliers: Array.isArray(item.suppliers) ? [...new Set(item.suppliers.map(value => String(value || '').trim()).filter(Boolean))] : []
+      });
+    }
+    $('rmInProducts').replaceChildren(...[...catalog.values()].map(item => {
+      const option = document.createElement('option'); option.value = item.code; option.label = item.name; return option;
+    }));
   }
-  for (const items of Object.values(SLOT_INVENTORY)) for (const item of Array.isArray(items) ? items : []) {
-    const code = String(item?.code || '').trim().toUpperCase();
-    if (code && !catalog.has(code)) catalog.set(code, { code: item.code, name: item.name || '', unit: item.unit || '' });
-  }
-  for (const item of catalog.values()) {
-    const option = document.createElement('option'); option.value = item.code; option.label = item.name;
-    $('rmInProducts').append(option);
+  rebuildCatalog();
+  function setSupplierOptions(item) {
+    const list = $('rmInSupplierOptions');
+    list.replaceChildren(...(item?.suppliers || []).map(name => new Option(name, name)));
+    const input = $('rmInSupplier');
+    if (item?.suppliers?.length === 1) input.value = item.suppliers[0];
+    else if (input.dataset.productCode && input.dataset.productCode !== item?.code) input.value = '';
+    input.dataset.productCode = item?.code || '';
   }
   function identifyProduct() {
     const raw = $('rmInProduct').value.trim();
@@ -44,11 +73,49 @@
     const code = parts[0].trim().toUpperCase() === 'RMITEM' && parts.length === 2 ? parts[1].trim().toUpperCase() : raw.toUpperCase();
     const item = catalog.get(code);
     $('rmInName').value = item?.name || '';
-    if (item) { $('rmInProduct').value = item.code; if (!$('rmInUnit').value) $('rmInUnit').value = item.unit; }
+    if (item) { $('rmInProduct').value = item.code; $('rmInUnit').value = item.unit; setSupplierOptions(item); }
     return item || null;
   }
+  function parseMasterWorkbook(file) {
+    if (typeof XLSX === 'undefined') throw new Error('ตัวอ่าน Excel ไม่พร้อมใช้งาน');
+    const workbook = XLSX.read(file, { type: 'array', cellText: true, cellDates: false });
+    const sheetName = workbook.SheetNames[0];
+    if (!sheetName) throw new Error('ไม่พบชีตในไฟล์');
+    const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: false, defval: '' });
+    const headers = (rows[0] || []).map(value => String(value).trim().toLocaleLowerCase());
+    const codeCol = headers.indexOf('รหัส'), nameCol = headers.indexOf('ชื่อ'), unitCol = headers.indexOf('หน่วยนับ');
+    if ([codeCol, nameCol, unitCol].some(index => index < 0)) throw new Error('หัวตารางต้องมี รหัส, ชื่อ และ หน่วยนับ');
+    const supplierCols = headers.map((header, index) => /^supplier\s*[1-7]$/.test(header) ? index : -1).filter(index => index >= 0);
+    if (!supplierCols.length) throw new Error('ไม่พบคอลัมน์ Supplier 1–7');
+    const byCode = new Map();
+    for (const row of rows.slice(1)) {
+      const code = String(row[codeCol] || '').trim(), name = String(row[nameCol] || '').trim(), unit = String(row[unitCol] || '').trim();
+      if (!code && !name && !unit) continue;
+      if (!code || !name || !unit) throw new Error(`แถวข้อมูลไม่ครบ: ${code || name || unit}`);
+      const key = code.toUpperCase();
+      if (byCode.has(key)) throw new Error(`รหัสซ้ำในไฟล์: ${code}`);
+      const suppliers = [...new Set(supplierCols.map(index => String(row[index] || '').trim()).filter(Boolean))];
+      byCode.set(key, { code, name, unit, suppliers });
+    }
+    if (!byCode.size) throw new Error('ไม่พบรายการสินค้าในชีตแรก');
+    return [...byCode.values()];
+  }
+  $('rmInMasterFile').addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const items = parseMasterWorkbook(await file.arrayBuffer());
+      localStorage.setItem(masterKey, JSON.stringify(items));
+      masterItems = items; rebuildCatalog();
+      if ($('rmInProduct').value) identifyProduct();
+      msg('rmInMasterStatus', `โหลดทะเบียน ${items.length.toLocaleString('th-TH')} รหัส จาก ${file.name} แล้ว · บันทึกเฉพาะเบราว์เซอร์เครื่องนี้`);
+    } catch (error) {
+      msg('rmInMasterStatus', `นำเข้าทะเบียนไม่สำเร็จ: ${error.message}`, true);
+    } finally { event.target.value = ''; }
+  });
+  if (masterItems.length) msg('rmInMasterStatus', `ทะเบียน SKU/ผู้ขายในเครื่องนี้ ${masterItems.length.toLocaleString('th-TH')} รหัส พร้อมใช้`);
   $('rmInProduct').addEventListener('change', identifyProduct);
-  $('rmInProduct').addEventListener('input', () => { $('rmInName').value = ''; });
+  $('rmInProduct').addEventListener('input', () => { $('rmInName').value = ''; setSupplierOptions(null); });
   $('rmInDate').value = new Date().toLocaleDateString('en-CA');
   function allocation(reset = false) {
     const total = $('rmInQty').value, count = Number($('rmInCount').value);
@@ -77,7 +144,7 @@
     const pending = tags.filter(tag => tag.status === 'pending').length;
     $('tabBadgeIncoming').textContent = pending;
     $('rmInHistorySummary').textContent = `${tags.length} ป้ายในเครื่องนี้ · รอจัดเก็บ ${pending} ป้าย`;
-    $('rmInHistoryList').innerHTML = tags.length ? [...tags].reverse().slice(0, 100).map(tag => `<article class="rm-incoming-record"><strong>${esc(tag.receipt)} · ${tag.index}/${tag.count}</strong><span>${tag.status === 'stored' ? 'จัดเก็บแล้ว' : 'รอจัดเก็บ'}</span><br>${esc(tag.code)} · ${esc(tag.name)} · ${esc(tag.qty)} ${esc(tag.unit)} · Lot ${esc(tag.lot)}<br>${tag.status === 'stored' ? `ตำแหน่ง ${esc(tag.location || '')} · ผู้จัดเก็บ ${esc(tag.storer || '')}` : 'ยังไม่มีตำแหน่ง'}<div>${tag.status === 'pending' ? `<button type="button" data-select-tag="${esc(tag.id)}">เลือกจัดเก็บ</button>` : ''}<button type="button" data-print-tag="${esc(tag.id)}">พิมพ์ป้าย</button></div></article>`).join('') : 'ยังไม่มีป้ายรับเข้า';
+    $('rmInHistoryList').innerHTML = tags.length ? [...tags].reverse().slice(0, 100).map(tag => `<article class="rm-incoming-record"><strong>${esc(tag.receipt)} · ${tag.index}/${tag.count}</strong><span>${tag.status === 'stored' ? 'จัดเก็บแล้ว' : 'รอจัดเก็บ'}</span><br>${esc(tag.code)} · ${esc(tag.name)} · ${esc(tag.qty)} ${esc(tag.unit)} · Lot ${esc(tag.lot)}<br>ผู้ขาย ${esc(tag.supplier || '—')}<br>${tag.status === 'stored' ? `ตำแหน่ง ${esc(tag.location || '')} · ผู้จัดเก็บ ${esc(tag.storer || '')}` : 'ยังไม่มีตำแหน่ง'}<div>${tag.status === 'pending' ? `<button type="button" data-select-tag="${esc(tag.id)}">เลือกจัดเก็บ</button>` : ''}<button type="button" data-print-tag="${esc(tag.id)}">พิมพ์ป้าย</button></div></article>`).join('') : 'ยังไม่มีป้ายรับเข้า';
   }
   renderHistory();
   $('rmIncomingForm').addEventListener('submit', event => {
@@ -104,7 +171,7 @@
   });
   function updatePutaway() {
     const tag = selectedTag;
-    $('rmInPutawaySummary').innerHTML = tag ? `<b>${tag.status === 'pending' ? '✓ พบป้ายพาเลต' : 'ป้ายนี้จัดเก็บแล้ว'} · ${esc(tag.receipt)} · ${tag.index}/${tag.count}</b><br>${esc(tag.code)} · ${esc(tag.name)} · ${esc(tag.qty)} ${esc(tag.unit)} · Lot ${esc(tag.lot)}<br>${selectedLocation ? `✓ ตำแหน่ง ${esc(selectedLocation.code)}` : '○ รอระบุตำแหน่ง'}` : `○ รอสแกนป้ายพาเลต<br>${selectedLocation ? `✓ ตำแหน่ง ${esc(selectedLocation.code)}` : '○ รอระบุตำแหน่ง'}`;
+    $('rmInPutawaySummary').innerHTML = tag ? `<b>${tag.status === 'pending' ? '✓ พบป้ายพาเลต' : 'ป้ายนี้จัดเก็บแล้ว'} · ${esc(tag.receipt)} · ${tag.index}/${tag.count}</b><br>${esc(tag.code)} · ${esc(tag.name)} · ${esc(tag.qty)} ${esc(tag.unit)} · Lot ${esc(tag.lot)}<br>ผู้ขาย ${esc(tag.supplier || '—')}<br>${selectedLocation ? `✓ ตำแหน่ง ${esc(selectedLocation.code)}` : '○ รอระบุตำแหน่ง'}` : `○ รอสแกนป้ายพาเลต<br>${selectedLocation ? `✓ ตำแหน่ง ${esc(selectedLocation.code)}` : '○ รอระบุตำแหน่ง'}`;
     $('rmInConfirm').disabled = busy || tag?.status !== 'pending' || !selectedLocation || !$('rmInStorer').value.trim();
   }
   function selectTag(raw) {
@@ -140,7 +207,7 @@
     if (!tag || tag.status !== 'pending' || !FLOORPLAN.slots[loc.id]) { msg('rmInPutawayStatus', 'ป้ายหรือตำแหน่งไม่พร้อม กรุณาตรวจอีกครั้ง', true); return; }
     busy = true; updatePutaway();
     const oldRows = Array.isArray(SLOT_INVENTORY[loc.id]) ? SLOT_INVENTORY[loc.id] : [];
-    const item = { code: tag.code, name: tag.name, lot: tag.lot, qty_received: tag.qty, unit: tag.unit, received_date: tag.received, mfg_date: tag.mfg, shelf_life: tag.shelf, expiry_date: tag.expiry, inboundTagId: tag.id };
+    const item = { code: tag.code, name: tag.name, supplier: tag.supplier || '', lot: tag.lot, qty_received: tag.qty, unit: tag.unit, received_date: tag.received, mfg_date: tag.mfg, shelf_life: tag.shelf, expiry_date: tag.expiry, inboundTagId: tag.id };
     try {
       if (Object.values(SLOT_INVENTORY).some(rows => Array.isArray(rows) && rows.some(row => row?.inboundTagId === tag.id))) throw new Error('พบรายการจากป้ายนี้ในผังแล้ว กรุณาตรวจสอบก่อนทำซ้ำ');
       SLOT_INVENTORY[loc.id] = [...oldRows, item];

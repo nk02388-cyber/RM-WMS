@@ -1576,6 +1576,11 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
       <h2>📦 รับเข้าและจัดเก็บด้วย QR</h2>
       <p class="panel-sub">ขั้นตอนจาก PK WMS ที่ปรับสำหรับคลัง RM: รับสินค้า → พิมพ์ป้ายพาเลต → สแกนป้ายและตำแหน่ง → ยืนยันจัดเก็บ การสแกนอย่างเดียวยังไม่เพิ่มยอดในผังคลัง</p>
       <p class="rm-incoming-notice">ข้อมูลรับเข้า ป้ายพาเลต และรายการจัดเก็บบันทึกเฉพาะในเบราว์เซอร์เครื่องนี้ ไม่มีการซิงค์ข้ามเครื่อง โปรดใช้เครื่องเดิมตั้งแต่รับเข้าจนจัดเก็บ และสำรองข้อมูลผังคลังเป็นระยะ</p>
+      <div class="rm-incoming-master">
+        <label for="rmInMasterFile">ทะเบียน SKU และผู้ขาย (Excel)</label>
+        <input id="rmInMasterFile" type="file" accept=".xlsx,.xls">
+        <p id="rmInMasterStatus" role="status">ยังไม่ได้โหลดทะเบียน SKU/ผู้ขาย · เลือกไฟล์ Excel เพื่อใช้รายการในขั้นตอนรับเข้าและจัดเก็บ (บันทึกเฉพาะเบราว์เซอร์เครื่องนี้)</p>
+      </div>
       <div class="rm-incoming-steps">
         <button type="button" data-incoming-view="receive" class="active">1 · รับสินค้า</button>
         <button type="button" data-incoming-view="putaway">2 · จัดเก็บ</button>
@@ -1587,7 +1592,7 @@ footer { text-align:center; font-size:11px; color: var(--text-muted); padding: 2
           <label>เลขที่รับเข้า <input id="rmInReceipt" required maxlength="80" autocomplete="off"></label>
           <label>วันที่รับเข้า <input id="rmInDate" type="date" required></label>
           <label>ผู้รับเข้า <input id="rmInReceiver" required maxlength="100"></label>
-          <label>ผู้ขาย/ผู้ส่งมอบ <input id="rmInSupplier" maxlength="100"></label>
+          <label>ผู้ขาย/ผู้ส่งมอบ <input id="rmInSupplier" maxlength="100" list="rmInSupplierOptions" autocomplete="off"><datalist id="rmInSupplierOptions"></datalist></label>
           <label>รหัสวัตถุดิบ / QR สินค้า <input id="rmInProduct" required list="rmInProducts" autocomplete="off"><datalist id="rmInProducts"></datalist></label>
           <label>ชื่อวัตถุดิบ <input id="rmInName" readonly></label>
           <label>Lot No. <input id="rmInLot" required maxlength="100"></label>
